@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Yaesu Web CAT Control</title>
   <style>
+    /* Zmienne dla trybu ciemnego (domyślny) */
     :root, [data-theme="dark"] {
       --bg: #14171a;
       --panel: #1f2429;
@@ -13,8 +14,13 @@
       --ctrl-hover: #3b444d;
       --display-bg: #0d0f12;
       --display-border: #2a3036;
+      --display-text: #e1e8ed;
+      --display-muted: #8899a6;
       --freq-a: #2ecc71;
       --freq-b: #f39c12;
+      --digit-hover: rgba(255, 255, 255, 0.15);
+      --badge-bg: #2c333a;
+      --badge-text: #00b894;
       --log-text: #7bed9f;
       --accent: #00b894;
       --accent-text: #000000;
@@ -23,29 +29,35 @@
       --muted: #8899a6;
     }
 
+    /* Zmienne dla trybu jasnego (okno VFO i monitor w stonowanym szaro-szałwiowym odcieniu, nie białym) */
     [data-theme="light"] {
-      --bg: #f0f2f5;
-      --panel: #ffffff;
-      --border: #d0d7de;
-      --ctrl-bg: #f6f8fa;
-      --ctrl-hover: #e6ebf1;
-      --display-bg: #1b2026;
-      --display-border: #30363d;
-      --freq-a: #2ecc71;
-      --freq-b: #f39c12;
-      --log-text: #2ecc71;
-      --accent: #00a884;
+      --bg: #ebeff3;
+      --panel: #f7f9fb;
+      --border: #c8d1da;
+      --ctrl-bg: #e9eef3;
+      --ctrl-hover: #dce3eb;
+      --display-bg: #e1e8e5;
+      --display-border: #bcc8c3;
+      --display-text: #1c252c;
+      --display-muted: #52616b;
+      --freq-a: #0b6e38;
+      --freq-b: #b35900;
+      --digit-hover: rgba(0, 0, 0, 0.08);
+      --badge-bg: #cfd9d5;
+      --badge-text: #095c30;
+      --log-text: #135e34;
+      --accent: #009e7d;
       --accent-text: #ffffff;
       --danger: #cf222e;
       --text: #1f2328;
-      --muted: #656d76;
+      --muted: #59636e;
     }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      max-width: 840px;
+      max-width: 880px;
       margin: 20px auto;
       padding: 0 15px;
       transition: background 0.2s, color 0.2s;
@@ -54,19 +66,37 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 16px;
+      padding: 14px 16px;
       margin-bottom: 14px;
     }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .topbar { justify-content: space-between; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Górny pasek w jednej linii */
+    .topbar {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .topbar-group {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+    }
+    @media (max-width: 760px) {
+      .topbar, .topbar-group { flex-wrap: wrap; }
+    }
 
     select, input, button {
       background: var(--ctrl-bg);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 4px;
-      padding: 7px 11px;
-      font-size: 14px;
+      padding: 6px 10px;
+      font-size: 13px;
+      white-space: nowrap;
     }
     button { cursor: pointer; font-weight: 600; transition: 0.15s; }
     button:hover:not(:disabled) { background: var(--ctrl-hover); }
@@ -75,12 +105,26 @@
     button.active { background: #0984e3; border-color: #74b9ff; color: #ffffff; }
     button.ptt-active { background: var(--danger); border-color: #ff7675; color: #ffffff; }
 
+    /* Przełącznik motywu z ikonami SVG */
     .theme-group { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
-    .theme-btn { border: none; border-radius: 0; padding: 6px 10px; font-size: 12px; }
+    .theme-btn {
+      border: none;
+      border-radius: 0;
+      padding: 6px 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
     .theme-btn + .theme-btn { border-left: 1px solid var(--border); }
 
+    /* Lista wyboru języka - sama flaga */
     .lang-dropdown { position: relative; display: inline-block; }
-    .lang-trigger { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 13px; }
+    .lang-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 9px;
+    }
     .lang-menu {
       display: none;
       position: absolute;
@@ -91,7 +135,7 @@
       border-radius: 6px;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
       z-index: 100;
-      min-width: 145px;
+      min-width: 140px;
       overflow: hidden;
     }
     .lang-menu.open { display: block; }
@@ -109,6 +153,7 @@
     }
     .lang-option:hover { background: var(--ctrl-hover); }
 
+    /* Wyświetlacz VFO */
     .vfo-grid {
       display: grid;
       grid-template-columns: 1fr auto;
@@ -118,7 +163,8 @@
       padding: 15px 20px;
       border-radius: 6px;
       margin-bottom: 12px;
-      color: #e1e8ed;
+      color: var(--display-text);
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
     }
     .freq-readout-a {
       font-family: "Courier New", Consolas, monospace;
@@ -138,17 +184,25 @@
       margin-top: 4px;
     }
     .freq-digit { cursor: ns-resize; padding: 0 1px; border-radius: 3px; }
-    .freq-digit:hover { background: rgba(255, 255, 255, 0.15); }
+    .freq-digit:hover { background: var(--digit-hover); }
     .badge {
       font-size: 13px;
       padding: 4px 8px;
       border-radius: 4px;
-      background: #2c333a;
-      color: #00b894;
+      background: var(--badge-bg);
+      color: var(--badge-text);
       font-weight: bold;
       display: inline-block;
     }
-    .smeter-bar { width: 100%; height: 10px; background: var(--display-bg); border-radius: 5px; overflow: hidden; margin-top: 8px; }
+    .smeter-bar {
+      width: 100%;
+      height: 10px;
+      background: var(--display-bg);
+      border: 1px solid var(--display-border);
+      border-radius: 5px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
     .smeter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2ecc71 0%, #f1c40f 70%, #e74c3c 100%); transition: width 0.1s linear; }
     #log {
       background: var(--display-bg);
@@ -160,9 +214,10 @@
       font-size: 12px;
       border-radius: 4px;
       border: 1px solid var(--display-border);
+      transition: background 0.2s, color 0.2s;
     }
     .label-muted { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; }
-    .vfo-grid .label-muted { color: #8899a6; }
+    .vfo-grid .label-muted { color: var(--display-muted); }
 
     .app-footer {
       display: flex;
@@ -177,15 +232,13 @@
 </head>
 <body>
 
-  <!-- Pasek połączenia, motywu i języka -->
+  <!-- Górny pasek w jednej linii -->
   <div class="panel">
-    <div class="row topbar">
-      <div class="row">
-        <label for="rigSelect" data-i18n="rigLabel">Radiostacja:</label>
-        <select id="rigSelect"></select>
+    <div class="topbar">
+      <div class="topbar-group">
+        <select id="rigSelect" data-i18n-title="rigLabel" title="Radiostacja"></select>
 
-        <label for="baudSelect" data-i18n="baudLabel">Prędkość (Baud):</label>
-        <select id="baudSelect">
+        <select id="baudSelect" data-i18n-title="baudLabel" title="Prędkość (Baud)">
           <option value="115200">115200 bps</option>
           <option value="57600">57600 bps</option>
           <option value="38400" selected>38400 bps</option>
@@ -200,15 +253,40 @@
         <button id="btnDisconnect" disabled data-i18n="disconnectBtn">Rozłącz</button>
       </div>
 
-      <div class="row">
+      <div class="topbar-group">
+        <!-- Przełącznik motywu: Słoneczko / Księżyc / Auto (pół-słońce/pół-księżyc) -->
         <div class="theme-group">
-          <button type="button" class="theme-btn" data-theme="light" onclick="applyTheme('light')" data-i18n="themeLight">Jasny</button>
-          <button type="button" class="theme-btn" data-theme="dark" onclick="applyTheme('dark')" data-i18n="themeDark">Ciemny</button>
-          <button type="button" class="theme-btn" data-theme="auto" onclick="applyTheme('auto')" data-i18n="themeAuto">Auto</button>
+          <button type="button" class="theme-btn" data-theme="light" onclick="applyTheme('light')" data-i18n-title="themeLight" title="Jasny">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </button>
+
+          <button type="button" class="theme-btn" data-theme="dark" onclick="applyTheme('dark')" data-i18n-title="themeDark" title="Ciemny">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+
+          <button type="button" class="theme-btn" data-theme="auto" onclick="applyTheme('auto')" data-i18n-title="themeAuto" title="Auto">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 3a9 9 0 0 0 0 18V3z" fill="currentColor"></path>
+            </svg>
+          </button>
         </div>
 
+        <!-- Wybór języka - sama flaga -->
         <div class="lang-dropdown">
-          <button type="button" id="langTrigger" class="lang-trigger">PL ▾</button>
+          <button type="button" id="langTrigger" class="lang-trigger"></button>
           <div id="langMenu" class="lang-menu"></div>
         </div>
       </div>
@@ -312,7 +390,7 @@
   <!-- Stopka z wersją -->
   <footer class="app-footer">
     <span>Web CAT Control</span>
-    <span id="appVersion">v0.0.2</span>
+    <span id="appVersion">v0.0.3</span>
   </footer>
 
   <script src="i18n.js"></script>
