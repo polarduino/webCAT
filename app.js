@@ -1,6 +1,6 @@
 // app.js - Obsługa Web Serial API, motywów, języków i interfejsu
 
-const APP_VERSION = "0.0.2";
+const APP_VERSION = "0.0.3";
 
 let port = null;
 let reader = null;
@@ -94,12 +94,21 @@ function setLanguage(code) {
   localStorage.setItem("cat_lang", code);
   document.documentElement.lang = code;
 
+  // Wyświetlanie wyłącznie samej flagi bez kodu tekstowego
   const langObj = LANGUAGES[code];
-  document.getElementById("langTrigger").innerHTML = `${langObj.flagSvg} <span>${code.toUpperCase()}</span> ▾`;
+  const trigger = document.getElementById("langTrigger");
+  trigger.innerHTML = `${langObj.flagSvg}`;
+  trigger.title = langObj.name;
 
+  // Tłumaczenie tekstów i podpowiedzi (title)
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
     el.textContent = t(key);
+  });
+
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-title");
+    el.title = t(key);
   });
 
   document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
