@@ -1,6 +1,6 @@
-// app.js - Obsługa Web Serial API, motywów, języków i interfejsu
+// app.js - Obsługa Web Serial API, kolejki CAT, motywów, języków i interfejsu
 
-const APP_VERSION = "0.0.3";
+const APP_VERSION = "0.0.4";
 
 let port = null;
 let reader = null;
@@ -19,6 +19,14 @@ let isAtt = false;
 let isTx = false;
 let smeterInterval = null;
 let currentLang = "pl";
+
+// Kolejka nadawcza zapobiegająca sklejaniu komend w buforze radia
+let txQueue = Promise.resolve();
+const TX_PACING_MS = 50;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 function t(key) {
   return (LANGUAGES[currentLang] && LANGUAGES[currentLang].strings[key]) || key;
@@ -94,13 +102,11 @@ function setLanguage(code) {
   localStorage.setItem("cat_lang", code);
   document.documentElement.lang = code;
 
-  // Wyświetlanie wyłącznie samej flagi bez kodu tekstowego
   const langObj = LANGUAGES[code];
   const trigger = document.getElementById("langTrigger");
   trigger.innerHTML = `${langObj.flagSvg}`;
   trigger.title = langObj.name;
 
-  // Tłumaczenie tekstów i podpowiedzi (title)
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
     el.textContent = t(key);
@@ -239,6 +245,7 @@ async function openSerialStreams(baudRate) {
   writableStreamClosed = textEncoder.readable.pipeTo(port.writable);
   writer = textEncoder.writable.getWriter();
 
+  txQueue = Promise.resolve();
   keepReading = true;
   readLoop();
 
@@ -250,7 +257,7 @@ async function openSerialStreams(baudRate) {
     if (port && !isTx && rig.commands.getSmeter) {
       sendCat(rig.commands.getSmeter, true);
     }
-  }, 250);
+  }, 300);
 }
 
 async function closeSerialStreams() {
@@ -285,10 +292,22 @@ function toggleUiConnected(connected) {
   document.querySelectorAll(".cat-ctrl").forEach((el) => (el.disabled = !connected));
 }
 
-async function sendCat(cmd, silent = false) {
-  if (!writer || !cmd) return;
-  await writer.write(cmd);
-  if (!silent) logMsg("TX -> " + cmd);
+// Kolejkowane wysyłanie komend z odstępem czasowym
+function sendCat(cmd, silent = false, extraDelayMs = 0) {
+  if (!writer || !cmd) return Promise.resolve();
+
+  txQueue = txQueue.then(async () => {
+    if (!writer) return;
+    try {
+      await writer.write(cmd);
+      if (!silent) logMsg("TX -> " + cmd);
+      await sleep(TX_PACING_MS + extraDelayMs);
+    } catch (err) {
+      logMsg("TX ERR: " + err.message);
+    }
+  });
+
+  return txQueue;
 }
 
 async function readLoop() {
@@ -328,6 +347,11 @@ function parseCatResponse(frame) {
     const pct = Math.min(100, Math.round((smeter / 255) * 100));
     document.getElementById("smeterFill").style.width = pct + "%";
     document.getElementById("smeterText").textContent = `${t("smeterLabel")}: ${smeter}/255`;
+    return;
+  }
+
+  // Pomijanie ciągłych ramek odczytu miernika RM0 z FT-710 w logu
+  if (frame.startsWith("RM0")) {
     return;
   }
 
@@ -429,20 +453,21 @@ function setFrequencyFromInput() {
 
 async function swapVfo() {
   const rig = getSelectedRig();
-  await sendCat(rig.commands.swapVfo);
+  // Dodatkowe 60 ms po komendzie SV;, żeby FT-710 zdążył przełączyć VFO
+  await sendCat(rig.commands.swapVfo, false, 60);
   await sendCat(rig.commands.getFreqA);
   await sendCat(rig.commands.getFreqB);
 }
 
 async function copyAtoB() {
   const rig = getSelectedRig();
-  await sendCat(rig.commands.copyAtoB);
+  await sendCat(rig.commands.copyAtoB, false, 40);
   await sendCat(rig.commands.getFreqB);
 }
 
 async function toggleSplit() {
   const rig = getSelectedRig();
-  await sendCat(rig.commands.setSplit(!isSplit));
+  await sendCat(rig.commands.setSplit(!isSplit), false, 30);
   await sendCat(rig.commands.getSplit);
 }
 
@@ -460,13 +485,13 @@ async function setPower() {
 
 async function setPreamp(val) {
   const rig = getSelectedRig();
-  await sendCat(rig.commands.setPreamp(val));
+  await sendCat(rig.commands.setPreamp(val), false, 30);
   await sendCat("PA0;");
 }
 
 async function toggleAtt() {
   const rig = getSelectedRig();
-  await sendCat(rig.commands.setAtt(!isAtt));
+  await sendCat(rig.commands.setAtt(!isAtt), false, 30);
   await sendCat("RA0;");
 }
 
