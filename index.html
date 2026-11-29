@@ -386,7 +386,10 @@
 
       <div>
         <span class="label-muted" data-i18n="atuLabel">Skrzynka antenowa:</span>
-        <button class="cat-ctrl" onclick="tuneAtu()" disabled data-i18n="atuBtn">ATU TUNE</button>
+        <div class="row">
+          <button id="btnAtu" class="cat-ctrl" onclick="toggleAtu()" disabled>ATU</button>
+          <button id="btnAtuTune" class="cat-ctrl" onclick="tuneAtu()" disabled data-i18n="atuBtn">TUNE</button>
+        </div>
       </div>
     </div>
   </div>
@@ -423,11 +426,11 @@
   <!-- Stopka z wersją -->
   <footer class="app-footer">
     <span>Web CAT Control</span>
-    <span id="appVersion">v0.0.5a</span>
+    <span id="appVersion">v0.0.6</span>
   </footer>
 
-  <script src="i18n.js?v=0.0.5a"></script>
-  <script src="rigs.js?v=0.0.5a"></script>
-  <script src="app.js?v=0.0.5a"></script>
+  <script src="i18n.js?v=0.0.6"></script>
+  <script src="rigs.js?v=0.0.6"></script>
+  <script src="app.js?v=0.0.6"></script>
 </body>
 </html>
