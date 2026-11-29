@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Yaesu Web CAT Control</title>
   <style>
-    /* Zmienne dla trybu ciemnego (domyślny) */
     :root, [data-theme="dark"] {
       --bg: #14171a;
       --panel: #1f2429;
@@ -29,7 +28,6 @@
       --muted: #8899a6;
     }
 
-    /* Zmienne dla trybu jasnego (okno VFO i monitor w stonowanym szaro-szałwiowym odcieniu, nie białym) */
     [data-theme="light"] {
       --bg: #ebeff3;
       --panel: #f7f9fb;
@@ -71,7 +69,6 @@
     }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-    /* Górny pasek w jednej linii */
     .topbar {
       display: flex;
       flex-wrap: nowrap;
@@ -105,7 +102,6 @@
     button.active { background: #0984e3; border-color: #74b9ff; color: #ffffff; }
     button.ptt-active { background: var(--danger); border-color: #ff7675; color: #ffffff; }
 
-    /* Przełącznik motywu z ikonami SVG */
     .theme-group { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
     .theme-btn {
       border: none;
@@ -117,7 +113,6 @@
     }
     .theme-btn + .theme-btn { border-left: 1px solid var(--border); }
 
-    /* Lista wyboru języka - sama flaga */
     .lang-dropdown { position: relative; display: inline-block; }
     .lang-trigger {
       display: inline-flex;
@@ -153,22 +148,55 @@
     }
     .lang-option:hover { background: var(--ctrl-hover); }
 
-    /* Wyświetlacz VFO */
     .vfo-grid {
       display: grid;
       grid-template-columns: 1fr auto;
       gap: 16px;
       background: var(--display-bg);
       border: 1px solid var(--display-border);
-      padding: 15px 20px;
+      padding: 14px 18px;
       border-radius: 6px;
       margin-bottom: 12px;
       color: var(--display-text);
       transition: background 0.2s, border-color 0.2s, color 0.2s;
     }
+    .vfo-block {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .vfo-block + .vfo-block { margin-top: 8px; }
+    .vfo-block.vfo-active {
+      border-color: var(--accent);
+      background: rgba(0, 184, 148, 0.08);
+      opacity: 1;
+    }
+    .vfo-block.vfo-inactive {
+      opacity: 0.6;
+    }
+    .vfo-block.vfo-inactive:hover {
+      opacity: 0.85;
+    }
+    .vfo-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+    .vfo-active-pill {
+      font-size: 10px;
+      font-weight: bold;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: var(--accent);
+      color: var(--accent-text);
+      letter-spacing: 0.5px;
+    }
     .freq-readout-a {
       font-family: "Courier New", Consolas, monospace;
-      font-size: 36px;
+      font-size: 34px;
       font-weight: bold;
       color: var(--freq-a);
       letter-spacing: 2px;
@@ -176,12 +204,11 @@
     }
     .freq-readout-b {
       font-family: "Courier New", Consolas, monospace;
-      font-size: 22px;
+      font-size: 26px;
       font-weight: bold;
       color: var(--freq-b);
-      letter-spacing: 1px;
+      letter-spacing: 1.5px;
       user-select: none;
-      margin-top: 4px;
     }
     .freq-digit { cursor: ns-resize; padding: 0 1px; border-radius: 3px; }
     .freq-digit:hover { background: var(--digit-hover); }
@@ -217,7 +244,7 @@
       transition: background 0.2s, color 0.2s;
     }
     .label-muted { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; }
-    .vfo-grid .label-muted { color: var(--display-muted); }
+    .vfo-grid .label-muted { color: var(--display-muted); margin-bottom: 0; }
 
     .app-footer {
       display: flex;
@@ -232,7 +259,7 @@
 </head>
 <body>
 
-  <!-- Górny pasek w jednej linii -->
+  <!-- Górny pasek -->
   <div class="panel">
     <div class="topbar">
       <div class="topbar-group">
@@ -254,7 +281,6 @@
       </div>
 
       <div class="topbar-group">
-        <!-- Przełącznik motywu: Słoneczko / Księżyc / Auto (pół-słońce/pół-księżyc) -->
         <div class="theme-group">
           <button type="button" class="theme-btn" data-theme="light" onclick="applyTheme('light')" data-i18n-title="themeLight" title="Jasny">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -284,7 +310,6 @@
           </button>
         </div>
 
-        <!-- Wybór języka - sama flaga -->
         <div class="lang-dropdown">
           <button type="button" id="langTrigger" class="lang-trigger"></button>
           <div id="langMenu" class="lang-menu"></div>
@@ -297,11 +322,19 @@
   <div class="panel">
     <div class="vfo-grid">
       <div>
-        <span class="label-muted" data-i18n="vfoALabel">VFO-A (RX / Główny)</span>
-        <div id="freqDisplayA" class="freq-readout-a">---.---.---</div>
+        <div id="vfoBlockA" class="vfo-block vfo-active" onclick="selectVfo('A')">
+          <div class="vfo-header">
+            <span class="label-muted" data-i18n="vfoALabel">VFO-A (RX / Główny)</span>
+            <span id="vfoActiveTagA" class="vfo-active-pill">ACTIVE</span>
+          </div>
+          <div id="freqDisplayA" class="freq-readout-a">---.---.---</div>
+        </div>
 
-        <div style="margin-top: 10px;">
-          <span class="label-muted" data-i18n="vfoBLabel">VFO-B (Sub / TX w Split)</span>
+        <div id="vfoBlockB" class="vfo-block vfo-inactive" onclick="selectVfo('B')">
+          <div class="vfo-header">
+            <span class="label-muted" data-i18n="vfoBLabel">VFO-B (Sub / TX w Split)</span>
+            <span id="vfoActiveTagB" class="vfo-active-pill" style="display: none;">ACTIVE</span>
+          </div>
           <div id="freqDisplayB" class="freq-readout-b">---.---.---</div>
         </div>
       </div>
@@ -323,8 +356,8 @@
     <div class="smeter-bar"><div id="smeterFill" class="smeter-fill"></div></div>
 
     <div class="row" style="margin-top: 14px;">
-      <input type="number" id="freqInput" data-i18n-placeholder="freqPlaceholder" placeholder="Częstotliwość VFO-A w Hz (np. 7150000)" style="flex: 1;">
-      <button class="cat-ctrl" onclick="setFrequencyFromInput()" disabled data-i18n="setFreqABtn">Ustaw VFO-A</button>
+      <input type="number" id="freqInput" data-i18n-placeholder="freqPlaceholder" placeholder="Częstotliwość w Hz (np. 7150000)" style="flex: 1;">
+      <button class="cat-ctrl" onclick="setFrequencyFromInput()" disabled data-i18n="setFreqABtn">Ustaw VFO</button>
     </div>
   </div>
 
@@ -389,8 +422,8 @@
 
   <!-- Stopka z wersją -->
   <footer class="app-footer">
-    <span>WebCAT Control</span>
-    <span id="appVersion">v0.0.4</span>
+    <span>Web CAT Control</span>
+    <span id="appVersion">v0.0.5</span>
   </footer>
 
   <script src="i18n.js?v=0.0.5"></script>
