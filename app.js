@@ -1,6 +1,6 @@
 // app.js - Obsługa Web Serial API, kolejki CAT, motywów, języków i interfejsu
 
-const APP_VERSION = "0.0.4";
+const APP_VERSION = "0.0.5";
 
 let port = null;
 let reader = null;
@@ -12,6 +12,7 @@ let readBuffer = "";
 
 let currentFreqA = 14200000;
 let currentFreqB = 14200000;
+let activeVfo = "A"; // "A" (VS0) lub "B" (VS1)
 let currentModeCode = null;
 let currentSmeter = 0;
 let isSplit = false;
@@ -20,7 +21,6 @@ let isTx = false;
 let smeterInterval = null;
 let currentLang = "pl";
 
-// Kolejka nadawcza zapobiegająca sklejaniu komend w buforze radia
 let txQueue = Promise.resolve();
 const TX_PACING_MS = 50;
 
@@ -141,6 +141,7 @@ function initApp() {
 
   initTheme();
   initLanguageSelector();
+  updateActiveVfoUi("A");
 
   const select = document.getElementById("rigSelect");
   select.innerHTML = "";
@@ -195,7 +196,11 @@ function applyRigProfileToUi() {
     btn.textContent = b.label;
     btn.disabled = !port;
     btn.onclick = async () => {
-      await setFrequencyA(b.freq);
+      if (activeVfo === "B") {
+        await setFrequencyB(b.freq);
+      } else {
+        await setFrequencyA(b.freq);
+      }
       if (b.mode) await setMode(b.mode);
     };
     bandContainer.appendChild(btn);
@@ -212,6 +217,38 @@ function applyRigProfileToUi() {
     btn.onclick = () => setMode(code);
     modeContainer.appendChild(btn);
   });
+}
+
+// Wizualne oznaczenie aktywnego VFO (A lub B)
+function updateActiveVfoUi(vfo) {
+  activeVfo = vfo;
+  const boxA = document.getElementById("vfoBlockA");
+  const boxB = document.getElementById("vfoBlockB");
+  const tagA = document.getElementById("vfoActiveTagA");
+  const tagB = document.getElementById("vfoActiveTagB");
+
+  if (boxA && boxB) {
+    boxA.classList.toggle("vfo-active", vfo === "A");
+    boxA.classList.toggle("vfo-inactive", vfo !== "A");
+    boxB.classList.toggle("vfo-active", vfo === "B");
+    boxB.classList.toggle("vfo-inactive", vfo !== "B");
+  }
+  if (tagA && tagB) {
+    tagA.style.display = vfo === "A" ? "inline-block" : "none";
+    tagB.style.display = vfo === "B" ? "inline-block" : "none";
+  }
+}
+
+// Kliknięcie bezpośrednio w blok VFO-A lub VFO-B przełącza aktywny odbiornik
+async function selectVfo(vfo) {
+  if (!port || activeVfo === vfo) return;
+  const rig = getSelectedRig();
+  if (rig.supportsVfoSelect && rig.commands.setVfoSelect) {
+    await sendCat(rig.commands.setVfoSelect(vfo), false, 40);
+    await sendCat(rig.commands.getVfoSelect);
+  } else {
+    await swapVfo();
+  }
 }
 
 // --- KOMUNIKACJA WEB SERIAL ---
@@ -292,7 +329,6 @@ function toggleUiConnected(connected) {
   document.querySelectorAll(".cat-ctrl").forEach((el) => (el.disabled = !connected));
 }
 
-// Kolejkowane wysyłanie komend z odstępem czasowym
 function sendCat(cmd, silent = false, extraDelayMs = 0) {
   if (!writer || !cmd) return Promise.resolve();
 
@@ -350,12 +386,20 @@ function parseCatResponse(frame) {
     return;
   }
 
-  // Pomijanie ciągłych ramek odczytu miernika RM0 z FT-710 w logu
   if (frame.startsWith("RM0")) {
     return;
   }
 
   logMsg("RX <- " + frame);
+
+  // Obsługa przełączenia aktywnego VFO (VS0 = A, VS1 = B)
+  if (rig.parsers.vfoSelect) {
+    const vfo = rig.parsers.vfoSelect(frame);
+    if (vfo !== null) {
+      updateActiveVfoUi(vfo);
+      return;
+    }
+  }
 
   const freqA = rig.parsers.freqA(frame);
   if (freqA !== null) {
@@ -427,6 +471,7 @@ function renderFrequencyDisplay(elementId, hz, setterFn) {
     span.title = `${t("stepTooltip")}: ${step.toLocaleString(currentLang)} Hz`;
     span.addEventListener("wheel", (e) => {
       e.preventDefault();
+      e.stopPropagation();
       const delta = e.deltaY < 0 ? step : -step;
       setterFn(hz + delta);
     });
@@ -446,15 +491,22 @@ async function setFrequencyB(hz) {
   await sendCat(rig.commands.setFreqB(hz));
 }
 
+// Wpisana ręcznie częstotliwość trafia na aktualnie aktywne VFO (A lub B)
 function setFrequencyFromInput() {
   const val = parseInt(document.getElementById("freqInput").value, 10);
-  setFrequencyA(val);
+  if (activeVfo === "B") {
+    setFrequencyB(val);
+  } else {
+    setFrequencyA(val);
+  }
 }
 
 async function swapVfo() {
   const rig = getSelectedRig();
-  // Dodatkowe 60 ms po komendzie SV;, żeby FT-710 zdążył przełączyć VFO
   await sendCat(rig.commands.swapVfo, false, 60);
+  if (rig.supportsVfoSelect && rig.commands.getVfoSelect) {
+    await sendCat(rig.commands.getVfoSelect);
+  }
   await sendCat(rig.commands.getFreqA);
   await sendCat(rig.commands.getFreqB);
 }
@@ -462,6 +514,7 @@ async function swapVfo() {
 async function copyAtoB() {
   const rig = getSelectedRig();
   await sendCat(rig.commands.copyAtoB, false, 40);
+  await sendCat(rig.commands.getFreqA);
   await sendCat(rig.commands.getFreqB);
 }
 
