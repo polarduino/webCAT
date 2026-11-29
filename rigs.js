@@ -1,6 +1,6 @@
 // rigs.js - Definicje obsługiwanych radiostacji CAT
 
-const RIGS_VERSION = "0.0.5";
+const RIGS_VERSION = "0.0.5a";
 
 const RIG_PROFILES = {
   FTDX10: {
