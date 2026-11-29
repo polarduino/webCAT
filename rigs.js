@@ -1,21 +1,21 @@
 // rigs.js - Definicje obsługiwanych radiostacji CAT
 
-const RIGS_VERSION = "0.0.5a";
+const RIGS_VERSION = "0.0.6";
 
 const RIG_PROFILES = {
   FTDX10: {
     name: "Yaesu FTDX10",
     defaultBaud: 38400,
-    usbVendorId: 0x10C4, // Silicon Labs CP210x
+    usbVendorId: 0x10C4,
     delimiter: ";",
     minFreq: 30000,
     maxFreq: 75000000,
     minPower: 5,
     maxPower: 100,
-    supportsVfoSelect: true, // SV; przełącza VS0 (A) / VS1 (B) zamiast zamieniać FA i FB
+    supportsVfoSelect: true,
 
     commands: {
-      init: ["AI1;", "VS;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;"],
+      init: ["AI1;", "VS;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
       getFreqA: "FA;",
       setFreqA: (hz) => `FA${Math.round(hz).toString().padStart(9, "0")};`,
       getFreqB: "FB;",
@@ -34,7 +34,9 @@ const RIG_PROFILES = {
       setPtt: (tx) => (tx ? "TX1;" : "TX0;"),
       setPreamp: (val) => `PA0${val};`,
       setAtt: (on) => (on ? "RA01;" : "RA00;"),
-      tuneAtu: "AC002;"
+      getAtu: "AC;",
+      setAtu: (on) => (on ? "AC011;" : "AC000;"),
+      tuneAtu: "AC012;"
     },
 
     parsers: {
@@ -46,7 +48,8 @@ const RIG_PROFILES = {
       smeter: (frame) => (frame.startsWith("SM0") && frame.length === 7 ? parseInt(frame.slice(3, 6), 10) : null),
       power: (frame) => (frame.startsWith("PC") && frame.length === 6 ? parseInt(frame.slice(2, 5), 10) : null),
       preamp: (frame) => (frame.startsWith("PA0") && frame.length === 5 ? frame[3] : null),
-      att: (frame) => (frame.startsWith("RA0") && frame.length === 5 ? frame[3] === "1" : null)
+      att: (frame) => (frame.startsWith("RA0") && frame.length === 5 ? frame[3] === "1" : null),
+      atu: (frame) => (frame.startsWith("AC") && frame.length === 6 ? { on: frame[3] === "1", tuning: frame[4] === "2" } : null)
     },
 
     modes: {
@@ -80,7 +83,7 @@ const RIG_PROFILES = {
     supportsVfoSelect: true,
 
     commands: {
-      init: ["AI1;", "VS;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;"],
+      init: ["AI1;", "VS;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
       getFreqA: "FA;",
       setFreqA: (hz) => `FA${Math.round(hz).toString().padStart(9, "0")};`,
       getFreqB: "FB;",
@@ -99,7 +102,9 @@ const RIG_PROFILES = {
       setPtt: (tx) => (tx ? "TX1;" : "TX0;"),
       setPreamp: (val) => `PA0${val};`,
       setAtt: (on) => (on ? "RA01;" : "RA00;"),
-      tuneAtu: "AC002;"
+      getAtu: "AC;",
+      setAtu: (on) => (on ? "AC011;" : "AC000;"),
+      tuneAtu: "AC012;"
     },
 
     parsers: {
@@ -111,7 +116,8 @@ const RIG_PROFILES = {
       smeter: (frame) => (frame.startsWith("SM0") && frame.length === 7 ? parseInt(frame.slice(3, 6), 10) : null),
       power: (frame) => (frame.startsWith("PC") && frame.length === 6 ? parseInt(frame.slice(2, 5), 10) : null),
       preamp: (frame) => (frame.startsWith("PA0") && frame.length === 5 ? frame[3] : null),
-      att: (frame) => (frame.startsWith("RA0") && frame.length === 5 ? frame[3] === "1" : null)
+      att: (frame) => (frame.startsWith("RA0") && frame.length === 5 ? frame[3] === "1" : null),
+      atu: (frame) => (frame.startsWith("AC") && frame.length === 6 ? { on: frame[3] === "1", tuning: frame[4] === "2" } : null)
     },
 
     modes: {
@@ -142,10 +148,10 @@ const RIG_PROFILES = {
     maxFreq: 56000000,
     minPower: 5,
     maxPower: 100,
-    supportsVfoSelect: false, // SV; zamienia zawartość FA i FB
+    supportsVfoSelect: false,
 
     commands: {
-      init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;"],
+      init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
       getFreqA: "FA;",
       setFreqA: (hz) => `FA${Math.round(hz).toString().padStart(9, "0")};`,
       getFreqB: "FB;",
@@ -162,7 +168,9 @@ const RIG_PROFILES = {
       setPtt: (tx) => (tx ? "TX1;" : "TX0;"),
       setPreamp: (val) => `PA0${val};`,
       setAtt: (on) => (on ? "RA01;" : "RA00;"),
-      tuneAtu: "AC002;"
+      getAtu: "AC;",
+      setAtu: (on) => (on ? "AC011;" : "AC000;"),
+      tuneAtu: "AC012;"
     },
 
     parsers: {
@@ -174,7 +182,8 @@ const RIG_PROFILES = {
       smeter: (frame) => (frame.startsWith("SM0") && frame.length === 7 ? parseInt(frame.slice(3, 6), 10) : null),
       power: (frame) => (frame.startsWith("PC") && frame.length === 6 ? parseInt(frame.slice(2, 5), 10) : null),
       preamp: (frame) => (frame.startsWith("PA0") && frame.length === 5 ? frame[3] : null),
-      att: (frame) => (frame.startsWith("RA0") && frame.length === 5 ? frame[3] === "1" : null)
+      att: (frame) => (frame.startsWith("RA0") && frame.length === 5 ? frame[3] === "1" : null),
+      atu: (frame) => (frame.startsWith("AC") && frame.length === 6 ? { on: frame[3] === "1", tuning: frame[4] === "2" } : null)
     },
 
     modes: {
@@ -207,7 +216,7 @@ const RIG_PROFILES = {
     supportsVfoSelect: false,
 
     commands: {
-      init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;"],
+      init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
       getFreqA: "FA;",
       setFreqA: (hz) => `FA${Math.round(hz).toString().padStart(9, "0")};`,
       getFreqB: "FB;",
@@ -224,7 +233,9 @@ const RIG_PROFILES = {
       setPtt: (tx) => (tx ? "TX1;" : "TX0;"),
       setPreamp: (val) => `PA0${val};`,
       setAtt: (on) => (on ? "RA01;" : "RA00;"),
-      tuneAtu: "AC002;"
+      getAtu: "AC;",
+      setAtu: (on) => (on ? "AC011;" : "AC000;"),
+      tuneAtu: "AC012;"
     },
 
     parsers: {
@@ -236,7 +247,8 @@ const RIG_PROFILES = {
       smeter: (frame) => (frame.startsWith("SM0") && frame.length === 7 ? parseInt(frame.slice(3, 6), 10) : null),
       power: (frame) => (frame.startsWith("PC") && frame.length === 6 ? parseInt(frame.slice(2, 5), 10) : null),
       preamp: (frame) => (frame.startsWith("PA0") && frame.length === 5 ? frame[3] : null),
-      att: (frame) => (frame.startsWith("RA0") && frame.length === 5 ? frame[3] === "1" : null)
+      att: (frame) => (frame.startsWith("RA0") && frame.length === 5 ? frame[3] === "1" : null),
+      atu: (frame) => (frame.startsWith("AC") && frame.length === 6 ? { on: frame[3] === "1", tuning: frame[4] === "2" } : null)
     },
 
     modes: {
@@ -269,7 +281,7 @@ const RIG_PROFILES = {
     supportsVfoSelect: false,
 
     commands: {
-      init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;"],
+      init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
       getFreqA: "FA;",
       setFreqA: (hz) => `FA${Math.round(hz).toString().padStart(9, "0")};`,
       getFreqB: "FB;",
@@ -286,7 +298,9 @@ const RIG_PROFILES = {
       setPtt: (tx) => (tx ? "TX1;" : "TX0;"),
       setPreamp: (val) => `PA0${val};`,
       setAtt: (on) => (on ? "RA01;" : "RA00;"),
-      tuneAtu: "AC002;"
+      getAtu: "AC;",
+      setAtu: (on) => (on ? "AC011;" : "AC000;"),
+      tuneAtu: "AC012;"
     },
 
     parsers: {
@@ -298,7 +312,8 @@ const RIG_PROFILES = {
       smeter: (frame) => (frame.startsWith("SM0") && frame.length === 7 ? parseInt(frame.slice(3, 6), 10) : null),
       power: (frame) => (frame.startsWith("PC") && frame.length === 6 ? parseInt(frame.slice(2, 5), 10) : null),
       preamp: (frame) => (frame.startsWith("PA0") && frame.length === 5 ? frame[3] : null),
-      att: (frame) => (frame.startsWith("RA0") && frame.length === 5 ? frame[3] === "1" : null)
+      att: (frame) => (frame.startsWith("RA0") && frame.length === 5 ? frame[3] === "1" : null),
+      atu: (frame) => (frame.startsWith("AC") && frame.length === 6 ? { on: frame[3] === "1", tuning: frame[4] === "2" } : null)
     },
 
     modes: {
