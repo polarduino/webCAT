@@ -1,6 +1,6 @@
 // i18n.js - Tłumaczenia interfejsu (PL, EN, DE, IT, FR) oraz ikony flag SVG
 
-const I18N_VERSION = "0.0.5";
+const I18N_VERSION = "0.0.5a";
 
 const LANGUAGES = {
   pl: {
