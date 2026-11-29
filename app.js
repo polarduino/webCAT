@@ -1,6 +1,6 @@
 // app.js - Obsługa Web Serial API, kolejki CAT, motywów, języków i interfejsu
 
-const APP_VERSION = "0.0.5";
+const APP_VERSION = "0.0.5a";
 
 let port = null;
 let reader = null;
