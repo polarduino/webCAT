@@ -1,11 +1,11 @@
 // i18n.js - Tłumaczenia interfejsu (PL, EN, DE, IT, FR) oraz ikony flag SVG
 
-const I18N_VERSION = "0.0.5a";
+const I18N_VERSION = "0.0.6";
 
 const LANGUAGES = {
   pl: {
     name: "Polski",
-    flagSvg: `<svg width="18" height="12" viewBox="0 0 18 12"><rect width="18" height="6" fill="#fff"/><rect y="6" width="18" height="6" fill="#dc143c"/></svg>`,
+    flagSvg: '<svg width="18" height="12" viewBox="0 0 18 12"><rect width="18" height="6" fill="#fff"/><rect y="6" width="18" height="6" fill="#dc143c"/></svg>',
     strings: {
       rigLabel: "Radiostacja:",
       baudLabel: "Prędkość (Baud):",
@@ -24,7 +24,7 @@ const LANGUAGES = {
       preampLabel: "Przedwzmacniacz (Preamp):",
       attLabel: "Tłumik (ATT):",
       atuLabel: "Skrzynka antenowa:",
-      atuBtn: "ATU TUNE",
+      atuBtn: "TUNE",
       modeLabel: "Emisja (Mode):",
       powerLabel: "Moc RF (W):",
       setPowerBtn: "Ustaw W",
@@ -43,7 +43,7 @@ const LANGUAGES = {
   },
   en: {
     name: "English",
-    flagSvg: `<svg width="18" height="12" viewBox="0 0 60 30"><rect width="60" height="30" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>`,
+    flagSvg: '<svg width="18" height="12" viewBox="0 0 60 30"><rect width="60" height="30" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></svg>',
     strings: {
       rigLabel: "Transceiver:",
       baudLabel: "Baud Rate:",
@@ -62,7 +62,7 @@ const LANGUAGES = {
       preampLabel: "Preamp:",
       attLabel: "Attenuator:",
       atuLabel: "Antenna Tuner:",
-      atuBtn: "ATU TUNE",
+      atuBtn: "TUNE",
       modeLabel: "Mode:",
       powerLabel: "RF Power (W):",
       setPowerBtn: "Set W",
@@ -81,7 +81,7 @@ const LANGUAGES = {
   },
   de: {
     name: "Deutsch",
-    flagSvg: `<svg width="18" height="12" viewBox="0 0 18 12"><rect width="18" height="4" fill="#000"/><rect y="4" width="18" height="4" fill="#dd0000"/><rect y="8" width="18" height="4" fill="#ffce00"/></svg>`,
+    flagSvg: '<svg width="18" height="12" viewBox="0 0 18 12"><rect width="18" height="4" fill="#000"/><rect y="4" width="18" height="4" fill="#dd0000"/><rect y="8" width="18" height="4" fill="#ffce00"/></svg>',
     strings: {
       rigLabel: "Funkgerät:",
       baudLabel: "Baudrate:",
@@ -100,7 +100,7 @@ const LANGUAGES = {
       preampLabel: "Vorverstärker:",
       attLabel: "Abschwächer (ATT):",
       atuLabel: "Antennentuner:",
-      atuBtn: "ATU TUNE",
+      atuBtn: "TUNE",
       modeLabel: "Betriebsart:",
       powerLabel: "HF-Leistung (W):",
       setPowerBtn: "W setzen",
@@ -119,7 +119,7 @@ const LANGUAGES = {
   },
   it: {
     name: "Italiano",
-    flagSvg: `<svg width="18" height="12" viewBox="0 0 18 12"><rect width="6" height="12" fill="#009246"/><rect x="6" width="6" height="12" fill="#fff"/><rect x="12" width="6" height="12" fill="#ce2b37"/></svg>`,
+    flagSvg: '<svg width="18" height="12" viewBox="0 0 18 12"><rect width="6" height="12" fill="#009246"/><rect x="6" width="6" height="12" fill="#fff"/><rect x="12" width="6" height="12" fill="#ce2b37"/></svg>',
     strings: {
       rigLabel: "Ricetrasmettitore:",
       baudLabel: "Velocità (Baud):",
@@ -138,7 +138,7 @@ const LANGUAGES = {
       preampLabel: "Preamplificatore:",
       attLabel: "Attenuatore:",
       atuLabel: "Accordatore antenna:",
-      atuBtn: "ATU TUNE",
+      atuBtn: "TUNE",
       modeLabel: "Modo operativo:",
       powerLabel: "Potenza RF (W):",
       setPowerBtn: "Imposta W",
@@ -157,7 +157,7 @@ const LANGUAGES = {
   },
   fr: {
     name: "Français",
-    flagSvg: `<svg width="18" height="12" viewBox="0 0 18 12"><rect width="6" height="12" fill="#002395"/><rect x="6" width="6" height="12" fill="#fff"/><rect x="12" width="6" height="12" fill="#ed2939"/></svg>`,
+    flagSvg: '<svg width="18" height="12" viewBox="0 0 18 12"><rect width="6" height="12" fill="#002395"/><rect x="6" width="6" height="12" fill="#fff"/><rect x="12" width="6" height="12" fill="#ed2939"/></svg>',
     strings: {
       rigLabel: "Émetteur-récepteur :",
       baudLabel: "Débit (Baud) :",
@@ -176,7 +176,7 @@ const LANGUAGES = {
       preampLabel: "Préamplificateur :",
       attLabel: "Atténuateur :",
       atuLabel: "Boîte d'accord :",
-      atuBtn: "ATU TUNE",
+      atuBtn: "TUNE",
       modeLabel: "Mode :",
       powerLabel: "Puissance RF (W) :",
       setPowerBtn: "Régler W",
