@@ -1,4 +1,6 @@
-// app.js - Obsługa Web Serial API i interfejsu
+// app.js - Obsługa Web Serial API, motywów, języków i interfejsu
+
+const APP_VERSION = "0.0.2";
 
 let port = null;
 let reader = null;
@@ -10,18 +12,121 @@ let readBuffer = "";
 
 let currentFreqA = 14200000;
 let currentFreqB = 14200000;
+let currentModeCode = null;
+let currentSmeter = 0;
 let isSplit = false;
 let isAtt = false;
 let isTx = false;
 let smeterInterval = null;
+let currentLang = "pl";
+
+function t(key) {
+  return (LANGUAGES[currentLang] && LANGUAGES[currentLang].strings[key]) || key;
+}
 
 function getSelectedRig() {
   const key = document.getElementById("rigSelect").value;
   return RIG_PROFILES[key];
 }
 
-// Inicjalizacja listy radiostacji i odczyt ustawień z localStorage
+// --- ZARZĄDZANIE MOTYWEM (JASNY / CIEMNY / AUTO) ---
+function initTheme() {
+  const savedTheme = localStorage.getItem("cat_theme") || "auto";
+  applyTheme(savedTheme);
+
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if ((localStorage.getItem("cat_theme") || "auto") === "auto") {
+      applyTheme("auto");
+    }
+  });
+}
+
+function applyTheme(mode) {
+  localStorage.setItem("cat_theme", mode);
+  document.querySelectorAll(".theme-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.theme === mode);
+  });
+
+  let effectiveTheme = mode;
+  if (mode === "auto") {
+    effectiveTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.setAttribute("data-theme", effectiveTheme);
+}
+
+// --- ZARZĄDZANIE JĘZYKIEM I FLAGAMI ---
+function initLanguageSelector() {
+  const savedLang = localStorage.getItem("cat_lang");
+  if (savedLang && LANGUAGES[savedLang]) {
+    currentLang = savedLang;
+  } else {
+    const browserLang = navigator.language.slice(0, 2).toLowerCase();
+    currentLang = LANGUAGES[browserLang] ? browserLang : "pl";
+  }
+
+  const menu = document.getElementById("langMenu");
+  menu.innerHTML = "";
+
+  Object.entries(LANGUAGES).forEach(([code, langObj]) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "lang-option";
+    item.innerHTML = `${langObj.flagSvg} <span>${langObj.name}</span>`;
+    item.onclick = () => {
+      setLanguage(code);
+      menu.classList.remove("open");
+    };
+    menu.appendChild(item);
+  });
+
+  document.getElementById("langTrigger").addEventListener("click", (e) => {
+    e.stopPropagation();
+    menu.classList.toggle("open");
+  });
+
+  document.addEventListener("click", () => menu.classList.remove("open"));
+  setLanguage(currentLang);
+}
+
+function setLanguage(code) {
+  if (!LANGUAGES[code]) return;
+  currentLang = code;
+  localStorage.setItem("cat_lang", code);
+  document.documentElement.lang = code;
+
+  const langObj = LANGUAGES[code];
+  document.getElementById("langTrigger").innerHTML = `${langObj.flagSvg} <span>${code.toUpperCase()}</span> ▾`;
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    el.textContent = t(key);
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    el.placeholder = t(key);
+  });
+
+  const rig = getSelectedRig();
+  const modeStr = currentModeCode ? (rig.modes[currentModeCode] || currentModeCode) : "---";
+  document.getElementById("modeBadge").textContent = `${t("modePrefix")}: ${modeStr}`;
+  document.getElementById("smeterText").textContent = `${t("smeterLabel")}: ${currentSmeter}/255`;
+  document.getElementById("btnPtt").textContent = isTx ? t("pttActive") : t("pttIdle");
+
+  if (port) {
+    renderFrequencyDisplay("freqDisplayA", currentFreqA, setFrequencyA);
+    renderFrequencyDisplay("freqDisplayB", currentFreqB, setFrequencyB);
+  }
+}
+
+// --- INICJALIZACJA APLIKACJI I PROFILI ---
 function initApp() {
+  const verEl = document.getElementById("appVersion");
+  if (verEl) verEl.textContent = `v${APP_VERSION}`;
+
+  initTheme();
+  initLanguageSelector();
+
   const select = document.getElementById("rigSelect");
   select.innerHTML = "";
   Object.entries(RIG_PROFILES).forEach(([key, profile]) => {
@@ -41,14 +146,13 @@ function initApp() {
     applyRigProfileToUi();
   });
 
-  // Zmiana prędkości portu (także w trakcie aktywnego połączenia)
   document.getElementById("baudSelect").addEventListener("change", async (e) => {
     const rigKey = document.getElementById("rigSelect").value;
     const newBaud = e.target.value;
     localStorage.setItem(`cat_baud_${rigKey}`, newBaud);
 
     if (port) {
-      logMsg(`Zmiana prędkości portu na ${newBaud} bps...`);
+      logMsg(`${t("logBaudChange")} ${newBaud} bps...`);
       await closeSerialStreams();
       await openSerialStreams(parseInt(newBaud, 10));
     }
@@ -68,7 +172,6 @@ function applyRigProfileToUi() {
   pwrInput.min = rig.minPower;
   pwrInput.max = rig.maxPower;
 
-  // Przyciski pasm
   const bandContainer = document.getElementById("bandButtons");
   bandContainer.innerHTML = "";
   rig.bands.forEach((b) => {
@@ -83,7 +186,6 @@ function applyRigProfileToUi() {
     bandContainer.appendChild(btn);
   });
 
-  // Przyciski emisji
   const modeContainer = document.getElementById("modeButtons");
   modeContainer.innerHTML = "";
   rig.quickModes.forEach((code) => {
@@ -97,10 +199,10 @@ function applyRigProfileToUi() {
   });
 }
 
-// Nawiązanie połączenia USB
+// --- KOMUNIKACJA WEB SERIAL ---
 document.getElementById("btnConnect").addEventListener("click", async () => {
   if (!("serial" in navigator)) {
-    alert("Brak obsługi Web Serial API. Użyj przeglądarki Edge lub Chrome.");
+    alert(t("noWebSerial"));
     return;
   }
 
@@ -113,9 +215,9 @@ document.getElementById("btnConnect").addEventListener("click", async () => {
 
     await openSerialStreams(baudRate);
     toggleUiConnected(true);
-    logMsg(`Połączono: ${rig.name} (${baudRate} bps)`);
+    logMsg(`${t("logConnected")}: ${rig.name} (${baudRate} bps)`);
   } catch (err) {
-    logMsg("Błąd połączenia: " + err.message);
+    logMsg(`${t("logConnErr")}: ${err.message}`);
     port = null;
   }
 });
@@ -164,7 +266,7 @@ document.getElementById("btnDisconnect").addEventListener("click", async () => {
   await closeSerialStreams();
   port = null;
   toggleUiConnected(false);
-  logMsg("Rozłączono port USB.");
+  logMsg(t("logDisconnected"));
 });
 
 function toggleUiConnected(connected) {
@@ -202,7 +304,7 @@ async function readLoop() {
       }
     }
   } catch (err) {
-    if (keepReading) logMsg("Błąd odczytu: " + err.message);
+    if (keepReading) logMsg(`${t("logReadErr")}: ${err.message}`);
   } finally {
     reader.releaseLock();
   }
@@ -213,9 +315,10 @@ function parseCatResponse(frame) {
 
   const smeter = rig.parsers.smeter(frame);
   if (smeter !== null) {
+    currentSmeter = smeter;
     const pct = Math.min(100, Math.round((smeter / 255) * 100));
     document.getElementById("smeterFill").style.width = pct + "%";
-    document.getElementById("smeterText").textContent = `S-Meter: ${smeter}/255`;
+    document.getElementById("smeterText").textContent = `${t("smeterLabel")}: ${smeter}/255`;
     return;
   }
 
@@ -244,7 +347,8 @@ function parseCatResponse(frame) {
 
   const modeCode = rig.parsers.mode(frame);
   if (modeCode !== null) {
-    document.getElementById("modeBadge").textContent = "MODE: " + (rig.modes[modeCode] || modeCode);
+    currentModeCode = modeCode;
+    document.getElementById("modeBadge").textContent = `${t("modePrefix")}: ${rig.modes[modeCode] || modeCode}`;
     document.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.mode === modeCode);
     });
@@ -287,7 +391,7 @@ function renderFrequencyDisplay(elementId, hz, setterFn) {
     span.className = "freq-digit";
     span.textContent = str[i];
     const step = Math.pow(10, 8 - i);
-    span.title = `Krok: ${step.toLocaleString("pl-PL")} Hz`;
+    span.title = `${t("stepTooltip")}: ${step.toLocaleString(currentLang)} Hz`;
     span.addEventListener("wheel", (e) => {
       e.preventDefault();
       const delta = e.deltaY < 0 ? step : -step;
@@ -368,11 +472,11 @@ document.getElementById("btnPtt").addEventListener("click", async () => {
   const btn = document.getElementById("btnPtt");
   if (isTx) {
     btn.classList.add("ptt-active");
-    btn.textContent = "NADAWANIE (TX ON)";
+    btn.textContent = t("pttActive");
     await sendCat(rig.commands.setPtt(true));
   } else {
     btn.classList.remove("ptt-active");
-    btn.textContent = "PTT (TX)";
+    btn.textContent = t("pttIdle");
     await sendCat(rig.commands.setPtt(false));
   }
 });
