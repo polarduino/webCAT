@@ -1,6 +1,6 @@
 // app.js - Obsługa Web Serial API, kolejki CAT, motywów, języków i interfejsu
 
-const APP_VERSION = "0.0.5a";
+const APP_VERSION = "0.0.6";
 
 let port = null;
 let reader = null;
@@ -12,11 +12,13 @@ let readBuffer = "";
 
 let currentFreqA = 14200000;
 let currentFreqB = 14200000;
-let activeVfo = "A"; // "A" (VS0) lub "B" (VS1)
+let activeVfo = "A";
 let currentModeCode = null;
 let currentSmeter = 0;
 let isSplit = false;
 let isAtt = false;
+let isAtuOn = false;
+let isAtuTuning = false;
 let isTx = false;
 let smeterInterval = null;
 let currentLang = "pl";
@@ -247,6 +249,21 @@ function updateActiveVfoUi(vfo) {
   }
 }
 
+function updateAtuUi(on, tuning) {
+  isAtuOn = on;
+  isAtuTuning = tuning;
+  const btnAtu = document.getElementById("btnAtu");
+  const btnTune = document.getElementById("btnAtuTune");
+
+  if (btnAtu) {
+    btnAtu.classList.toggle("active", isAtuOn);
+  }
+  if (btnTune) {
+    btnTune.disabled = !port || !isAtuOn;
+    btnTune.classList.toggle("ptt-active", isAtuTuning);
+  }
+}
+
 async function selectVfo(vfo) {
   if (!port || activeVfo === vfo) return;
   const rig = getSelectedRig();
@@ -298,7 +315,7 @@ async function openSerialStreams(baudRate) {
   }
 
   smeterInterval = setInterval(() => {
-    if (port && !isTx && rig.commands.getSmeter) {
+    if (port && !isTx && !isAtuTuning && rig.commands.getSmeter) {
       sendCat(rig.commands.getSmeter, true);
     }
   }, 300);
@@ -325,6 +342,7 @@ async function closeSerialStreams() {
 document.getElementById("btnDisconnect").addEventListener("click", async () => {
   await closeSerialStreams();
   port = null;
+  updateAtuUi(false, false);
   toggleUiConnected(false);
   logMsg(t("logDisconnected"));
 });
@@ -334,6 +352,7 @@ function toggleUiConnected(connected) {
   document.getElementById("btnDisconnect").disabled = !connected;
   document.getElementById("rigSelect").disabled = connected;
   document.querySelectorAll(".cat-ctrl").forEach((el) => (el.disabled = !connected));
+  updateAtuUi(isAtuOn, isAtuTuning);
 }
 
 function sendCat(cmd, silent = false, extraDelayMs = 0) {
@@ -456,6 +475,14 @@ function parseCatResponse(frame) {
   if (att !== null) {
     isAtt = att;
     document.getElementById("btnAtt").classList.toggle("active", isAtt);
+    return;
+  }
+
+  if (rig.parsers.atu) {
+    const atuState = rig.parsers.atu(frame);
+    if (atuState !== null) {
+      updateAtuUi(atuState.on, atuState.tuning);
+    }
   }
 }
 
@@ -553,9 +580,17 @@ async function toggleAtt() {
   await sendCat("RA0;");
 }
 
-async function tuneAtu() {
+async function toggleAtu() {
   const rig = getSelectedRig();
-  await sendCat(rig.commands.tuneAtu);
+  await sendCat(rig.commands.setAtu(!isAtuOn), false, 40);
+  await sendCat(rig.commands.getAtu);
+}
+
+async function tuneAtu() {
+  if (!isAtuOn) return;
+  const rig = getSelectedRig();
+  await sendCat(rig.commands.tuneAtu, false, 60);
+  await sendCat(rig.commands.getAtu);
 }
 
 document.getElementById("btnPtt").addEventListener("click", async () => {
