@@ -10,13 +10,16 @@ const RIG_PROFILES = {
     maxFreq: 75000000,
     minPower: 5,
     maxPower: 100,
+    supportsVfoSelect: true, // SV; przełącza VS0 (A) / VS1 (B) zamiast zamieniać FA i FB
 
     commands: {
-      init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;"],
+      init: ["AI1;", "VS;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;"],
       getFreqA: "FA;",
       setFreqA: (hz) => `FA${Math.round(hz).toString().padStart(9, "0")};`,
       getFreqB: "FB;",
       setFreqB: (hz) => `FB${Math.round(hz).toString().padStart(9, "0")};`,
+      getVfoSelect: "VS;",
+      setVfoSelect: (vfo) => (vfo === "B" ? "VS1;" : "VS0;"),
       swapVfo: "SV;",
       copyAtoB: "AB;",
       getSplit: "ST;",
@@ -27,7 +30,7 @@ const RIG_PROFILES = {
       setPower: (w) => `PC${Math.round(w).toString().padStart(3, "0")};`,
       getSmeter: "SM0;",
       setPtt: (tx) => (tx ? "TX1;" : "TX0;"),
-      setPreamp: (val) => `PA0${val};`, // 0=IPO, 1=AMP1, 2=AMP2
+      setPreamp: (val) => `PA0${val};`,
       setAtt: (on) => (on ? "RA01;" : "RA00;"),
       tuneAtu: "AC002;"
     },
@@ -35,6 +38,7 @@ const RIG_PROFILES = {
     parsers: {
       freqA: (frame) => (frame.startsWith("FA") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
       freqB: (frame) => (frame.startsWith("FB") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
+      vfoSelect: (frame) => (frame.startsWith("VS") && frame.length === 4 ? (frame[2] === "1" ? "B" : "A") : null),
       split: (frame) => (frame.startsWith("ST") && frame.length === 4 ? frame[2] === "1" : null),
       mode: (frame) => (frame.startsWith("MD0") && frame.length === 5 ? frame[3] : null),
       smeter: (frame) => (frame.startsWith("SM0") && frame.length === 7 ? parseInt(frame.slice(3, 6), 10) : null),
@@ -71,13 +75,16 @@ const RIG_PROFILES = {
     maxFreq: 75000000,
     minPower: 5,
     maxPower: 100,
+    supportsVfoSelect: true,
 
     commands: {
-      init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;"],
+      init: ["AI1;", "VS;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;"],
       getFreqA: "FA;",
       setFreqA: (hz) => `FA${Math.round(hz).toString().padStart(9, "0")};`,
       getFreqB: "FB;",
       setFreqB: (hz) => `FB${Math.round(hz).toString().padStart(9, "0")};`,
+      getVfoSelect: "VS;",
+      setVfoSelect: (vfo) => (vfo === "B" ? "VS1;" : "VS0;"),
       swapVfo: "SV;",
       copyAtoB: "AB;",
       getSplit: "ST;",
@@ -96,6 +103,7 @@ const RIG_PROFILES = {
     parsers: {
       freqA: (frame) => (frame.startsWith("FA") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
       freqB: (frame) => (frame.startsWith("FB") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
+      vfoSelect: (frame) => (frame.startsWith("VS") && frame.length === 4 ? (frame[2] === "1" ? "B" : "A") : null),
       split: (frame) => (frame.startsWith("ST") && frame.length === 4 ? frame[2] === "1" : null),
       mode: (frame) => (frame.startsWith("MD0") && frame.length === 5 ? frame[3] : null),
       smeter: (frame) => (frame.startsWith("SM0") && frame.length === 7 ? parseInt(frame.slice(3, 6), 10) : null),
@@ -132,6 +140,7 @@ const RIG_PROFILES = {
     maxFreq: 56000000,
     minPower: 5,
     maxPower: 100,
+    supportsVfoSelect: false, // SV; zamienia zawartość FA i FB
 
     commands: {
       init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;"],
@@ -157,6 +166,7 @@ const RIG_PROFILES = {
     parsers: {
       freqA: (frame) => (frame.startsWith("FA") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
       freqB: (frame) => (frame.startsWith("FB") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
+      vfoSelect: () => null,
       split: (frame) => (frame.startsWith("ST") && frame.length === 4 ? frame[2] === "1" : null),
       mode: (frame) => (frame.startsWith("MD0") && frame.length === 5 ? frame[3] : null),
       smeter: (frame) => (frame.startsWith("SM0") && frame.length === 7 ? parseInt(frame.slice(3, 6), 10) : null),
@@ -192,6 +202,7 @@ const RIG_PROFILES = {
     maxFreq: 470000000,
     minPower: 5,
     maxPower: 100,
+    supportsVfoSelect: false,
 
     commands: {
       init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;"],
@@ -217,6 +228,7 @@ const RIG_PROFILES = {
     parsers: {
       freqA: (frame) => (frame.startsWith("FA") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
       freqB: (frame) => (frame.startsWith("FB") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
+      vfoSelect: () => null,
       split: (frame) => (frame.startsWith("ST") && frame.length === 4 ? frame[2] === "1" : null),
       mode: (frame) => (frame.startsWith("MD0") && frame.length === 5 ? frame[3] : null),
       smeter: (frame) => (frame.startsWith("SM0") && frame.length === 7 ? parseInt(frame.slice(3, 6), 10) : null),
@@ -252,6 +264,7 @@ const RIG_PROFILES = {
     maxFreq: 470000000,
     minPower: 5,
     maxPower: 100,
+    supportsVfoSelect: false,
 
     commands: {
       init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;"],
@@ -277,6 +290,7 @@ const RIG_PROFILES = {
     parsers: {
       freqA: (frame) => (frame.startsWith("FA") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
       freqB: (frame) => (frame.startsWith("FB") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
+      vfoSelect: () => null,
       split: (frame) => (frame.startsWith("ST") && frame.length === 4 ? frame[2] === "1" : null),
       mode: (frame) => (frame.startsWith("MD0") && frame.length === 5 ? frame[3] : null),
       smeter: (frame) => (frame.startsWith("SM0") && frame.length === 7 ? parseInt(frame.slice(3, 6), 10) : null),
