@@ -134,10 +134,19 @@ function setLanguage(code) {
   }
 }
 
-// --- INICJALIZACJA APLIKACJI I PROFILI ---
+// --- INICJALIZACJA APLIKACJI I WERYFIKACJA WERSJI ---
 function initApp() {
+  const i18nVer = typeof I18N_VERSION !== "undefined" ? I18N_VERSION : "brak";
+  const rigsVer = typeof RIGS_VERSION !== "undefined" ? RIGS_VERSION : "brak";
+
   const verEl = document.getElementById("appVersion");
   if (verEl) verEl.textContent = `v${APP_VERSION}`;
+
+  if (i18nVer !== APP_VERSION || rigsVer !== APP_VERSION) {
+    logMsg(`UWAGA (cache): app=${APP_VERSION}, rigs=${rigsVer}, i18n=${i18nVer} — wciśnij Ctrl+Shift+R`);
+  } else {
+    logMsg(`System gotowy (v${APP_VERSION})`);
+  }
 
   initTheme();
   initLanguageSelector();
@@ -219,7 +228,6 @@ function applyRigProfileToUi() {
   });
 }
 
-// Wizualne oznaczenie aktywnego VFO (A lub B)
 function updateActiveVfoUi(vfo) {
   activeVfo = vfo;
   const boxA = document.getElementById("vfoBlockA");
@@ -239,7 +247,6 @@ function updateActiveVfoUi(vfo) {
   }
 }
 
-// Kliknięcie bezpośrednio w blok VFO-A lub VFO-B przełącza aktywny odbiornik
 async function selectVfo(vfo) {
   if (!port || activeVfo === vfo) return;
   const rig = getSelectedRig();
@@ -392,7 +399,6 @@ function parseCatResponse(frame) {
 
   logMsg("RX <- " + frame);
 
-  // Obsługa przełączenia aktywnego VFO (VS0 = A, VS1 = B)
   if (rig.parsers.vfoSelect) {
     const vfo = rig.parsers.vfoSelect(frame);
     if (vfo !== null) {
@@ -491,7 +497,6 @@ async function setFrequencyB(hz) {
   await sendCat(rig.commands.setFreqB(hz));
 }
 
-// Wpisana ręcznie częstotliwość trafia na aktualnie aktywne VFO (A lub B)
 function setFrequencyFromInput() {
   const val = parseInt(document.getElementById("freqInput").value, 10);
   if (activeVfo === "B") {
