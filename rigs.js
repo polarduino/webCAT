@@ -1,3 +1,4 @@
+const RIGS_VERSION = "0.0.5";
 // rigs.js - Definicje obsługiwanych radiostacji CAT
 
 const RIG_PROFILES = {
