@@ -1,6 +1,6 @@
 // app.js - Obsługa Web Serial API, kolejki CAT, motywów, języków i interfejsu
 
-const APP_VERSION = "0.0.6";
+const APP_VERSION = "0.0.7";
 
 let port = null;
 let reader = null;
@@ -22,6 +22,7 @@ let isAtuTuning = false;
 let isTx = false;
 let smeterInterval = null;
 let currentLang = "pl";
+let closing = false;
 
 let txQueue = Promise.resolve();
 const TX_PACING_MS = 50;
@@ -129,6 +130,7 @@ function setLanguage(code) {
   document.getElementById("modeBadge").textContent = `${t("modePrefix")}: ${modeStr}`;
   document.getElementById("smeterText").textContent = `${t("smeterLabel")}: ${currentSmeter}/255`;
   document.getElementById("btnPtt").textContent = isTx ? t("pttActive") : t("pttIdle");
+  document.querySelectorAll(".vfo-active-pill").forEach((el) => (el.textContent = t("activeTag")));
 
   if (port) {
     renderFrequencyDisplay("freqDisplayA", currentFreqA, setFrequencyA);
@@ -145,13 +147,12 @@ function initApp() {
   if (verEl) verEl.textContent = `v${APP_VERSION}`;
 
   if (i18nVer !== APP_VERSION || rigsVer !== APP_VERSION) {
-    logMsg(`UWAGA (cache): app=${APP_VERSION}, rigs=${rigsVer}, i18n=${i18nVer} — wciśnij Ctrl+Shift+R`);
+    logMsg(`${t("logCacheWarn")}: app=${APP_VERSION}, rigs=${rigsVer}, i18n=${i18nVer} — Ctrl+Shift+R`);
   } else {
-    logMsg(`System gotowy (v${APP_VERSION})`);
+    logMsg(`${t("logReady")} (v${APP_VERSION})`);
   }
 
   initTheme();
-  initLanguageSelector();
   updateActiveVfoUi("A");
 
   const select = document.getElementById("rigSelect");
@@ -186,6 +187,21 @@ function initApp() {
   });
 
   applyRigProfileToUi();
+  initLanguageSelector();
+
+  if ("serial" in navigator) {
+    navigator.serial.addEventListener("disconnect", (e) => {
+      if (port && e.target === port) handleUnexpectedDisconnect();
+    });
+  }
+}
+
+async function handleUnexpectedDisconnect() {
+  logMsg(t("logDisconnected"));
+  try { await closeSerialStreams(true); } catch (_) {}
+  port = null;
+  updateAtuUi(false, false);
+  toggleUiConnected(false);
 }
 
 function applyRigProfileToUi() {
@@ -194,6 +210,11 @@ function applyRigProfileToUi() {
 
   const savedBaud = localStorage.getItem(`cat_baud_${rigKey}`);
   document.getElementById("baudSelect").value = savedBaud || rig.defaultBaud.toString();
+
+  ["vfoBlockA", "vfoBlockB"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.cursor = rig.supportsVfoSelect ? "pointer" : "default";
+  });
 
   const pwrInput = document.getElementById("powerInput");
   pwrInput.min = rig.minPower;
@@ -267,12 +288,9 @@ function updateAtuUi(on, tuning) {
 async function selectVfo(vfo) {
   if (!port || activeVfo === vfo) return;
   const rig = getSelectedRig();
-  if (rig.supportsVfoSelect && rig.commands.setVfoSelect) {
-    await sendCat(rig.commands.setVfoSelect(vfo), false, 40);
-    await sendCat(rig.commands.getVfoSelect);
-  } else {
-    await swapVfo();
-  }
+  if (!rig.supportsVfoSelect || !rig.commands.setVfoSelect) return;
+  await sendCat(rig.commands.setVfoSelect(vfo), false, 40);
+  await sendCat(rig.commands.getVfoSelect);
 }
 
 // --- KOMUNIKACJA WEB SERIAL ---
@@ -294,7 +312,11 @@ document.getElementById("btnConnect").addEventListener("click", async () => {
     logMsg(`${t("logConnected")}: ${rig.name} (${baudRate} bps)`);
   } catch (err) {
     logMsg(`${t("logConnErr")}: ${err.message}`);
+    if (port) {
+      try { await closeSerialStreams(true); } catch (_) {}
+    }
     port = null;
+    toggleUiConnected(false);
   }
 });
 
@@ -307,6 +329,7 @@ async function openSerialStreams(baudRate) {
   writer = textEncoder.writable.getWriter();
 
   txQueue = Promise.resolve();
+  readBuffer = "";
   keepReading = true;
   readLoop();
 
@@ -321,21 +344,50 @@ async function openSerialStreams(baudRate) {
   }, 300);
 }
 
-async function closeSerialStreams() {
-  clearInterval(smeterInterval);
-  keepReading = false;
-  if (reader) {
-    await reader.cancel();
-    await readableStreamClosed.catch(() => {});
+async function closeSerialStreams(skipTxOff = false) {
+  if (closing) return;
+  closing = true;
+  try {
+    clearInterval(smeterInterval);
+    smeterInterval = null;
+
+    // Bezpieczeństwo: nie zostawiaj radia w TX
+    if (isTx && !skipTxOff && writer) {
+      try {
+        const rig = getSelectedRig();
+        await sendCat(rig.commands.setPtt(false));
+      } catch (_) {}
+    }
+    if (isTx) {
+      isTx = false;
+      const btn = document.getElementById("btnPtt");
+      btn.classList.remove("ptt-active");
+      btn.textContent = t("pttIdle");
+    }
+
+    keepReading = false;
+    const r = reader;
     reader = null;
-  }
-  if (writer) {
-    await writer.close();
-    await writableStreamClosed;
+    if (r) {
+      try { await r.cancel(); } catch (_) {}
+      try { await readableStreamClosed; } catch (_) {}
+    }
+    readableStreamClosed = null;
+
+    const w = writer;
     writer = null;
-  }
-  if (port) {
-    await port.close();
+    if (w) {
+      try { await w.close(); } catch (_) {}
+      try { await writableStreamClosed; } catch (_) {}
+    }
+    writableStreamClosed = null;
+
+    if (port) {
+      try { await port.close(); } catch (_) {}
+    }
+    readBuffer = "";
+  } finally {
+    closing = false;
   }
 }
 
@@ -376,11 +428,12 @@ async function readLoop() {
   const rig = getSelectedRig();
   const textDecoder = new TextDecoderStream();
   readableStreamClosed = port.readable.pipeTo(textDecoder.writable);
-  reader = textDecoder.readable.getReader();
+  const localReader = textDecoder.readable.getReader();
+  reader = localReader;
 
   try {
     while (keepReading) {
-      const { value, done } = await reader.read();
+      const { value, done } = await localReader.read();
       if (done) break;
       if (value) {
         readBuffer += value;
@@ -396,7 +449,7 @@ async function readLoop() {
   } catch (err) {
     if (keepReading) logMsg(`${t("logReadErr")}: ${err.message}`);
   } finally {
-    reader.releaseLock();
+    try { localReader.releaseLock(); } catch (_) {}
   }
 }
 
@@ -506,7 +559,8 @@ function renderFrequencyDisplay(elementId, hz, setterFn) {
       e.preventDefault();
       e.stopPropagation();
       const delta = e.deltaY < 0 ? step : -step;
-      setterFn(hz + delta);
+      const base = elementId === "freqDisplayB" ? currentFreqB : currentFreqA;
+      setterFn(base + delta);
     });
     container.appendChild(span);
   }
@@ -515,12 +569,14 @@ function renderFrequencyDisplay(elementId, hz, setterFn) {
 async function setFrequencyA(hz) {
   const rig = getSelectedRig();
   if (isNaN(hz) || hz < rig.minFreq || hz > rig.maxFreq) return;
+  currentFreqA = Math.round(hz);
   await sendCat(rig.commands.setFreqA(hz));
 }
 
 async function setFrequencyB(hz) {
   const rig = getSelectedRig();
   if (isNaN(hz) || hz < rig.minFreq || hz > rig.maxFreq) return;
+  currentFreqB = Math.round(hz);
   await sendCat(rig.commands.setFreqB(hz));
 }
 
