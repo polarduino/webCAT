@@ -1,6 +1,6 @@
 // i18n.js - Tłumaczenia interfejsu (PL, EN, DE, IT, FR) oraz ikony flag SVG
 
-const I18N_VERSION = "0.0.6";
+const I18N_VERSION = "0.0.7";
 
 const LANGUAGES = {
   pl: {
@@ -38,7 +38,10 @@ const LANGUAGES = {
       logDisconnected: "Rozłączono port USB.",
       logBaudChange: "Zmiana prędkości portu na",
       logConnErr: "Błąd połączenia",
-      logReadErr: "Błąd odczytu"
+      logReadErr: "Błąd odczytu",
+      activeTag: "AKTYWNE",
+      logReady: "System gotowy",
+      logCacheWarn: "UWAGA (cache)"
     }
   },
   en: {
@@ -76,7 +79,10 @@ const LANGUAGES = {
       logDisconnected: "USB port disconnected.",
       logBaudChange: "Changing port baud rate to",
       logConnErr: "Connection error",
-      logReadErr: "Read error"
+      logReadErr: "Read error",
+      activeTag: "ACTIVE",
+      logReady: "System ready",
+      logCacheWarn: "WARNING (cache)"
     }
   },
   de: {
@@ -114,7 +120,10 @@ const LANGUAGES = {
       logDisconnected: "USB-Port getrennt.",
       logBaudChange: "Ändere Baudrate auf",
       logConnErr: "Verbindungsfehler",
-      logReadErr: "Lesefehler"
+      logReadErr: "Lesefehler",
+      activeTag: "AKTIV",
+      logReady: "System bereit",
+      logCacheWarn: "ACHTUNG (Cache)"
     }
   },
   it: {
@@ -152,7 +161,10 @@ const LANGUAGES = {
       logDisconnected: "Porta USB disconnessa.",
       logBaudChange: "Cambio velocità porta a",
       logConnErr: "Errore di connessione",
-      logReadErr: "Errore di lettura"
+      logReadErr: "Errore di lettura",
+      activeTag: "ATTIVO",
+      logReady: "Sistema pronto",
+      logCacheWarn: "ATTENZIONE (cache)"
     }
   },
   fr: {
@@ -190,7 +202,10 @@ const LANGUAGES = {
       logDisconnected: "Port USB déconnecté.",
       logBaudChange: "Changement du débit à",
       logConnErr: "Erreur de connexion",
-      logReadErr: "Erreur de lecture"
+      logReadErr: "Erreur de lecture",
+      activeTag: "ACTIF",
+      logReady: "Système prêt",
+      logCacheWarn: "ATTENTION (cache)"
     }
   }
 };
