@@ -1,6 +1,6 @@
 // rigs.js - Definicje obsługiwanych radiostacji CAT
 
-const RIGS_VERSION = "0.0.6";
+const RIGS_VERSION = "0.0.7";
 
 const RIG_PROFILES = {
   FTDX10: {
@@ -254,7 +254,7 @@ const RIG_PROFILES = {
     modes: {
       "1": "LSB", "2": "USB", "3": "CW-U", "4": "FM", "5": "AM",
       "6": "RTTY-L", "7": "CW-L", "8": "DATA-L", "9": "RTTY-U",
-      "A": "DATA-FM", "B": "FM-N", "C": "DATA-U", "D": "AM-N", "E": "PSK"
+      "A": "DATA-FM", "B": "FM-N", "C": "DATA-U", "D": "AM-N", "E": "C4FM"
     },
     quickModes: ["1", "2", "3", "4", "5", "C"],
 
@@ -319,7 +319,7 @@ const RIG_PROFILES = {
     modes: {
       "1": "LSB", "2": "USB", "3": "CW-U", "4": "FM", "5": "AM",
       "6": "RTTY-L", "7": "CW-L", "8": "DATA-L", "9": "RTTY-U",
-      "A": "DATA-FM", "B": "FM-N", "C": "DATA-U", "D": "AM-N", "E": "PSK"
+      "A": "DATA-FM", "B": "FM-N", "C": "DATA-U", "D": "AM-N", "E": "C4FM"
     },
     quickModes: ["1", "2", "3", "4", "5", "C"],
 
