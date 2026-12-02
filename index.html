@@ -21,6 +21,11 @@
       --badge-bg: #2c333a;
       --badge-text: #00b894;
       --log-text: #7bed9f;
+      --log-tx: #74b9ff;
+      --log-rx: #7bed9f;
+      --log-sm: #a29bfe;
+      --log-err: #ff7675;
+      --log-sys: #b2bec3;
       --accent: #00b894;
       --accent-text: #000000;
       --danger: #d63031;
@@ -44,6 +49,11 @@
       --badge-bg: #cfd9d5;
       --badge-text: #095c30;
       --log-text: #135e34;
+      --log-tx: #0550ae;
+      --log-rx: #135e34;
+      --log-sm: #6639ba;
+      --log-err: #cf222e;
+      --log-sys: #52616b;
       --accent: #009e7d;
       --accent-text: #ffffff;
       --danger: #cf222e;
@@ -243,6 +253,26 @@
       border: 1px solid var(--display-border);
       transition: background 0.2s, color 0.2s;
     }
+    .log-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .log-toolbar .label-muted { margin-bottom: 0; }
+    .log-toolbar button { padding: 3px 8px; font-size: 12px; }
+    .log-filter { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; }
+    .log-filter input { padding: 0; margin: 0; }
+    .log-line { white-space: pre-wrap; word-break: break-all; }
+    .log-tx { color: var(--log-tx); }
+    .log-rx { color: var(--log-rx); }
+    .log-sm { color: var(--log-sm); }
+    .log-err { color: var(--log-err); font-weight: bold; }
+    .log-sys { color: var(--log-sys); }
+    #log.hide-tx .log-tx { display: none; }
+    #log.hide-rx .log-rx { display: none; }
     .label-muted { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; }
     .vfo-grid .label-muted { color: var(--display-muted); margin-bottom: 0; }
 
@@ -342,7 +372,7 @@
       <div style="text-align: right; display: flex; flex-direction: column; justify-content: space-between;">
         <div>
           <div id="modeBadge" class="badge">EMISJA: ---</div>
-          <div style="margin-top: 8px; font-size: 13px;" id="smeterText">S-Meter: 0/255</div>
+          <div style="margin-top: 8px; font-size: 13px;" id="smeterText">S-Meter: S0 (0/255)</div>
         </div>
 
         <div class="row" style="justify-content: flex-end; margin-top: 12px;">
@@ -419,18 +449,29 @@
 
   <!-- Monitor CAT -->
   <div class="panel">
-    <span class="label-muted" data-i18n="logLabel">Monitor CAT (RX/TX):</span>
+    <div class="log-toolbar">
+      <span class="label-muted" data-i18n="logLabel">Monitor CAT (RX/TX):</span>
+      <div class="row">
+        <label class="log-filter"><input type="checkbox" id="logShowTx" checked> TX</label>
+        <label class="log-filter"><input type="checkbox" id="logShowRx" checked> RX</label>
+        <label class="log-filter"><input type="checkbox" id="logShowSm"> <span data-i18n="smeterLabel">S-Meter</span></label>
+        <button type="button" id="btnLogPause">Pauza</button>
+        <button type="button" id="btnLogClear" data-i18n="logClear">Wyczyść</button>
+        <button type="button" id="btnLogCopy" data-i18n="logCopy">Kopiuj</button>
+        <button type="button" id="btnLogSave" data-i18n="logSave">Zapisz .txt</button>
+      </div>
+    </div>
     <div id="log"></div>
   </div>
 
   <!-- Stopka z wersją -->
   <footer class="app-footer">
     <span>Web CAT Control</span>
-    <span id="appVersion">v0.0.7</span>
+    <span id="appVersion">v0.0.9</span>
   </footer>
 
-  <script src="i18n.js?v=0.0.7"></script>
-  <script src="rigs.js?v=0.0.7"></script>
-  <script src="app.js?v=0.0.7"></script>
+  <script src="i18n.js?v=0.0.9"></script>
+  <script src="rigs.js?v=0.0.9"></script>
+  <script src="app.js?v=0.0.9"></script>
 </body>
 </html>
