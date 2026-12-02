@@ -1,6 +1,6 @@
 // app.js - Obsługa Web Serial API, kolejki CAT, motywów, języków i interfejsu
 
-const APP_VERSION = "0.0.7";
+const APP_VERSION = "0.0.9";
 
 let port = null;
 let reader = null;
@@ -24,6 +24,10 @@ let smeterInterval = null;
 let currentLang = "pl";
 let closing = false;
 
+const LOG_MAX_LINES = 300;
+let logPaused = false;
+let logPending = [];
+
 let txQueue = Promise.resolve();
 const TX_PACING_MS = 50;
 
@@ -33,6 +37,34 @@ function sleep(ms) {
 
 function t(key) {
   return (LANGUAGES[currentLang] && LANGUAGES[currentLang].strings[key]) || key;
+}
+
+// Przeliczenie surowej wartości S-metru (0-255) na "S7" / "S9+20 dB"
+// (interpolacja liniowa między punktami tabeli rig.smeterTable).
+function formatSmeter(raw, rig) {
+  const tbl = rig && rig.smeterTable;
+  if (!tbl || !tbl.length) return String(raw);
+
+  const v = Math.max(tbl[0].raw, Math.min(tbl[tbl.length - 1].raw, raw));
+  let a = tbl[0];
+  let b = tbl[tbl.length - 1];
+  for (let i = 0; i < tbl.length - 1; i++) {
+    if (v >= tbl[i].raw && v <= tbl[i + 1].raw) {
+      a = tbl[i];
+      b = tbl[i + 1];
+      break;
+    }
+  }
+  const f = b.raw === a.raw ? 0 : (v - a.raw) / (b.raw - a.raw);
+  const sVal = a.s + f * (b.s - a.s);
+  const dbVal = a.db + f * (b.db - a.db);
+
+  if (dbVal >= 0.5) return `S9+${Math.round(dbVal)} dB`;
+  return `S${Math.min(9, Math.floor(sVal + 1e-6))}`;
+}
+
+function smeterText(raw) {
+  return `${t("smeterLabel")}: ${formatSmeter(raw, getSelectedRig())} (${raw}/255)`;
 }
 
 function getSelectedRig() {
@@ -128,9 +160,11 @@ function setLanguage(code) {
   const rig = getSelectedRig();
   const modeStr = currentModeCode ? (rig.modes[currentModeCode] || currentModeCode) : "---";
   document.getElementById("modeBadge").textContent = `${t("modePrefix")}: ${modeStr}`;
-  document.getElementById("smeterText").textContent = `${t("smeterLabel")}: ${currentSmeter}/255`;
+  document.getElementById("smeterText").textContent = smeterText(currentSmeter);
   document.getElementById("btnPtt").textContent = isTx ? t("pttActive") : t("pttIdle");
   document.querySelectorAll(".vfo-active-pill").forEach((el) => (el.textContent = t("activeTag")));
+  const pauseBtn = document.getElementById("btnLogPause");
+  if (pauseBtn) pauseBtn.textContent = logPaused ? t("logResume") : t("logPause");
 
   if (port) {
     renderFrequencyDisplay("freqDisplayA", currentFreqA, setFrequencyA);
@@ -187,6 +221,7 @@ function initApp() {
   });
 
   applyRigProfileToUi();
+  initLogToolbar();
   initLanguageSelector();
 
   if ("serial" in navigator) {
@@ -311,7 +346,7 @@ document.getElementById("btnConnect").addEventListener("click", async () => {
     toggleUiConnected(true);
     logMsg(`${t("logConnected")}: ${rig.name} (${baudRate} bps)`);
   } catch (err) {
-    logMsg(`${t("logConnErr")}: ${err.message}`);
+    logMsg(`${t("logConnErr")}: ${err.message}`, "err");
     if (port) {
       try { await closeSerialStreams(true); } catch (_) {}
     }
@@ -414,10 +449,10 @@ function sendCat(cmd, silent = false, extraDelayMs = 0) {
     if (!writer) return;
     try {
       await writer.write(cmd);
-      if (!silent) logMsg("TX -> " + cmd);
+      if (!silent) logMsg("TX -> " + cmd, "tx");
       await sleep(TX_PACING_MS + extraDelayMs);
     } catch (err) {
-      logMsg("TX ERR: " + err.message);
+      logMsg(`${t("logTxErr")}: ${err.message}`, "err");
     }
   });
 
@@ -447,7 +482,7 @@ async function readLoop() {
       }
     }
   } catch (err) {
-    if (keepReading) logMsg(`${t("logReadErr")}: ${err.message}`);
+    if (keepReading) logMsg(`${t("logReadErr")}: ${err.message}`, "err");
   } finally {
     try { localReader.releaseLock(); } catch (_) {}
   }
@@ -461,7 +496,9 @@ function parseCatResponse(frame) {
     currentSmeter = smeter;
     const pct = Math.min(100, Math.round((smeter / 255) * 100));
     document.getElementById("smeterFill").style.width = pct + "%";
-    document.getElementById("smeterText").textContent = `${t("smeterLabel")}: ${smeter}/255`;
+    document.getElementById("smeterText").textContent = smeterText(smeter);
+    const smBox = document.getElementById("logShowSm");
+    if (smBox && smBox.checked) logMsg("RX <- " + frame, "sm");
     return;
   }
 
@@ -469,7 +506,7 @@ function parseCatResponse(frame) {
     return;
   }
 
-  logMsg("RX <- " + frame);
+  logMsg("RX <- " + frame, "rx");
 
   if (rig.parsers.vfoSelect) {
     const vfo = rig.parsers.vfoSelect(frame);
@@ -664,12 +701,105 @@ document.getElementById("btnPtt").addEventListener("click", async () => {
   }
 });
 
-function logMsg(text) {
+// --- MONITOR CAT (LOG) ---
+function pad(n, len = 2) {
+  return String(n).padStart(len, "0");
+}
+
+function formatLogTime(d) {
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+}
+
+function logMsg(text, type = "sys") {
+  const entry = { text, type, ts: new Date() };
+  if (logPaused) {
+    logPending.push(entry);
+    if (logPending.length > LOG_MAX_LINES) logPending.shift();
+    return;
+  }
+  appendLogEntry(entry);
+}
+
+function appendLogEntry(entry) {
   const logDiv = document.getElementById("log");
+  if (!logDiv) return;
+
+  const atBottom = logDiv.scrollHeight - logDiv.scrollTop - logDiv.clientHeight < 24;
+
   const line = document.createElement("div");
-  line.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+  line.className = `log-line log-${entry.type}`;
+  line.textContent = `[${formatLogTime(entry.ts)}] ${entry.text}`;
   logDiv.appendChild(line);
-  logDiv.scrollTop = logDiv.scrollHeight;
+
+  while (logDiv.childElementCount > LOG_MAX_LINES) {
+    logDiv.removeChild(logDiv.firstElementChild);
+  }
+
+  if (atBottom) logDiv.scrollTop = logDiv.scrollHeight;
+}
+
+function getLogText() {
+  return Array.from(document.querySelectorAll("#log .log-line"))
+    .map((el) => el.textContent)
+    .join("\n");
+}
+
+function setLogPaused(paused) {
+  logPaused = paused;
+  const btn = document.getElementById("btnLogPause");
+  btn.textContent = paused ? t("logResume") : t("logPause");
+  btn.classList.toggle("active", paused);
+
+  if (!paused) {
+    const pending = logPending;
+    logPending = [];
+    pending.forEach(appendLogEntry);
+    const logDiv = document.getElementById("log");
+    logDiv.scrollTop = logDiv.scrollHeight;
+  }
+}
+
+function initLogToolbar() {
+  const logDiv = document.getElementById("log");
+
+  document.getElementById("logShowTx").addEventListener("change", (e) => {
+    logDiv.classList.toggle("hide-tx", !e.target.checked);
+    logDiv.scrollTop = logDiv.scrollHeight;
+  });
+  document.getElementById("logShowRx").addEventListener("change", (e) => {
+    logDiv.classList.toggle("hide-rx", !e.target.checked);
+    logDiv.scrollTop = logDiv.scrollHeight;
+  });
+
+  document.getElementById("btnLogPause").addEventListener("click", () => setLogPaused(!logPaused));
+
+  document.getElementById("btnLogClear").addEventListener("click", () => {
+    logDiv.innerHTML = "";
+    logPending = [];
+  });
+
+  document.getElementById("btnLogCopy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(getLogText());
+      logMsg(t("logCopied"));
+    } catch (err) {
+      logMsg(`${t("logCopyErr")}: ${err.message}`, "err");
+    }
+  });
+
+  document.getElementById("btnLogSave").addEventListener("click", () => {
+    const d = new Date();
+    const name = `cat-log-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.txt`;
+    const blob = new Blob([getLogText() + "\n"], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
 }
 
 document.addEventListener("DOMContentLoaded", initApp);
