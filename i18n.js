@@ -1,6 +1,6 @@
 // i18n.js - Tłumaczenia interfejsu (PL, EN, DE, IT, FR) oraz ikony flag SVG
 
-const I18N_VERSION = "0.0.7";
+const I18N_VERSION = "0.0.9";
 
 const LANGUAGES = {
   pl: {
@@ -41,7 +41,15 @@ const LANGUAGES = {
       logReadErr: "Błąd odczytu",
       activeTag: "AKTYWNE",
       logReady: "System gotowy",
-      logCacheWarn: "UWAGA (cache)"
+      logCacheWarn: "UWAGA (cache)",
+      logTxErr: "Błąd wysyłania",
+      logPause: "Pauza",
+      logResume: "Wznów",
+      logClear: "Wyczyść",
+      logCopy: "Kopiuj",
+      logSave: "Zapisz .txt",
+      logCopied: "Log skopiowany do schowka",
+      logCopyErr: "Nie udało się skopiować"
     }
   },
   en: {
@@ -82,7 +90,15 @@ const LANGUAGES = {
       logReadErr: "Read error",
       activeTag: "ACTIVE",
       logReady: "System ready",
-      logCacheWarn: "WARNING (cache)"
+      logCacheWarn: "WARNING (cache)",
+      logTxErr: "TX error",
+      logPause: "Pause",
+      logResume: "Resume",
+      logClear: "Clear",
+      logCopy: "Copy",
+      logSave: "Save .txt",
+      logCopied: "Log copied to clipboard",
+      logCopyErr: "Copy failed"
     }
   },
   de: {
@@ -123,7 +139,15 @@ const LANGUAGES = {
       logReadErr: "Lesefehler",
       activeTag: "AKTIV",
       logReady: "System bereit",
-      logCacheWarn: "ACHTUNG (Cache)"
+      logCacheWarn: "ACHTUNG (Cache)",
+      logTxErr: "Sendefehler",
+      logPause: "Pause",
+      logResume: "Fortsetzen",
+      logClear: "Leeren",
+      logCopy: "Kopieren",
+      logSave: ".txt speichern",
+      logCopied: "Log in die Zwischenablage kopiert",
+      logCopyErr: "Kopieren fehlgeschlagen"
     }
   },
   it: {
@@ -164,7 +188,15 @@ const LANGUAGES = {
       logReadErr: "Errore di lettura",
       activeTag: "ATTIVO",
       logReady: "Sistema pronto",
-      logCacheWarn: "ATTENZIONE (cache)"
+      logCacheWarn: "ATTENZIONE (cache)",
+      logTxErr: "Errore di invio",
+      logPause: "Pausa",
+      logResume: "Riprendi",
+      logClear: "Pulisci",
+      logCopy: "Copia",
+      logSave: "Salva .txt",
+      logCopied: "Log copiato negli appunti",
+      logCopyErr: "Copia non riuscita"
     }
   },
   fr: {
@@ -205,7 +237,15 @@ const LANGUAGES = {
       logReadErr: "Erreur de lecture",
       activeTag: "ACTIF",
       logReady: "Système prêt",
-      logCacheWarn: "ATTENTION (cache)"
+      logCacheWarn: "ATTENTION (cache)",
+      logTxErr: "Erreur d'envoi",
+      logPause: "Pause",
+      logResume: "Reprendre",
+      logClear: "Effacer",
+      logCopy: "Copier",
+      logSave: "Enregistrer .txt",
+      logCopied: "Journal copié dans le presse-papiers",
+      logCopyErr: "Échec de la copie"
     }
   }
 };
