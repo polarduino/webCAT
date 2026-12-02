@@ -1,6 +1,28 @@
 // rigs.js - Definicje obsługiwanych radiostacji CAT
 
-const RIGS_VERSION = "0.0.7";
+const RIGS_VERSION = "0.0.9";
+
+// Tabela kalibracji S-metru Yaesu (wartość CAT 0-255 -> stopnie S / dB ponad S9).
+// Źródło: FTDX10 / FTDX101 / FT-991A (kalibracja na 14,2 MHz, AMP1; IPO ok. -10 dB, AMP2 ok. +10 dB).
+// UWAGA: dla FT-710, FT-891 i FT-991 skala NIEZWERYFIKOWANA - skopiowana z FTDX10.
+const YAESU_SMETER_TABLE = [
+  { raw: 0,   s: 0, db: 0 },
+  { raw: 14,  s: 1, db: 0 },
+  { raw: 29,  s: 2, db: 0 },
+  { raw: 43,  s: 3, db: 0 },
+  { raw: 58,  s: 4, db: 0 },
+  { raw: 72,  s: 5, db: 0 },
+  { raw: 87,  s: 6, db: 0 },
+  { raw: 101, s: 7, db: 0 },
+  { raw: 116, s: 8, db: 0 },
+  { raw: 130, s: 9, db: 0 },
+  { raw: 151, s: 9, db: 10 },
+  { raw: 172, s: 9, db: 20 },
+  { raw: 193, s: 9, db: 30 },
+  { raw: 213, s: 9, db: 40 },
+  { raw: 234, s: 9, db: 50 },
+  { raw: 255, s: 9, db: 60 }
+];
 
 const RIG_PROFILES = {
   FTDX10: {
@@ -13,6 +35,7 @@ const RIG_PROFILES = {
     minPower: 5,
     maxPower: 100,
     supportsVfoSelect: true,
+    smeterTable: YAESU_SMETER_TABLE,
 
     commands: {
       init: ["AI1;", "VS;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
@@ -81,6 +104,7 @@ const RIG_PROFILES = {
     minPower: 5,
     maxPower: 100,
     supportsVfoSelect: true,
+    smeterTable: YAESU_SMETER_TABLE,
 
     commands: {
       init: ["AI1;", "VS;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
@@ -149,6 +173,7 @@ const RIG_PROFILES = {
     minPower: 5,
     maxPower: 100,
     supportsVfoSelect: false,
+    smeterTable: YAESU_SMETER_TABLE,
 
     commands: {
       init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
@@ -214,6 +239,7 @@ const RIG_PROFILES = {
     minPower: 5,
     maxPower: 100,
     supportsVfoSelect: false,
+    smeterTable: YAESU_SMETER_TABLE,
 
     commands: {
       init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
@@ -279,6 +305,7 @@ const RIG_PROFILES = {
     minPower: 5,
     maxPower: 100,
     supportsVfoSelect: false,
+    smeterTable: YAESU_SMETER_TABLE,
 
     commands: {
       init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
