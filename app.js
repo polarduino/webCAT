@@ -1,6 +1,6 @@
 // app.js - Obsługa Web Serial API, kolejki CAT, motywów, języków i interfejsu
 
-const APP_VERSION = "0.0.10";
+const APP_VERSION = "0.0.11";
 
 let port = null;
 let reader = null;
@@ -190,8 +190,13 @@ function initApp() {
   const verEl = document.getElementById("appVersion");
   if (verEl) verEl.textContent = `v${APP_VERSION}`;
 
-  if (i18nVer !== APP_VERSION || rigsVer !== APP_VERSION) {
-    logMsg(`${t("logCacheWarn")}: app=${APP_VERSION}, rigs=${rigsVer}, i18n=${i18nVer} — Ctrl+Shift+R`);
+  const staleRigs = (typeof RIG_FILE_VERSIONS !== "undefined" ? Object.entries(RIG_FILE_VERSIONS) : [])
+    .filter(([, v]) => v !== APP_VERSION)
+    .map(([k, v]) => `${k}=${v}`);
+
+  if (i18nVer !== APP_VERSION || rigsVer !== APP_VERSION || staleRigs.length) {
+    const extra = staleRigs.length ? `, ${staleRigs.join(", ")}` : "";
+    logMsg(`${t("logCacheWarn")}: app=${APP_VERSION}, rigs=${rigsVer}, i18n=${i18nVer}${extra} — Ctrl+Shift+R`);
   } else {
     logMsg(`${t("logReady")} (v${APP_VERSION})`);
   }
@@ -292,6 +297,23 @@ function applyRigProfileToUi() {
     };
     bandContainer.appendChild(btn);
   });
+
+  const preampBlock = document.getElementById("preampBlock");
+  const preampContainer = document.getElementById("preampButtons");
+  preampContainer.innerHTML = "";
+  const preampLevels = rig.preampLevels || [];
+  preampBlock.style.display = preampLevels.length && rig.commands.setPreamp ? "" : "none";
+  preampLevels.forEach((lvl) => {
+    const btn = document.createElement("button");
+    btn.className = "cat-ctrl preamp-btn";
+    btn.dataset.preamp = lvl.value;
+    btn.textContent = lvl.label;
+    btn.disabled = !port;
+    btn.onclick = () => setPreamp(lvl.value);
+    preampContainer.appendChild(btn);
+  });
+  document.getElementById("attBlock").style.display = rig.commands.setAtt ? "" : "none";
+  document.getElementById("atuBlock").style.display = rig.commands.setAtu ? "" : "none";
 
   const modeContainer = document.getElementById("modeButtons");
   modeContainer.innerHTML = "";
@@ -745,13 +767,13 @@ async function setPower() {
 async function setPreamp(val) {
   const rig = getSelectedRig();
   await sendCat(rig.commands.setPreamp(val), false, 30);
-  await sendCat("PA0;");
+  if (rig.commands.getPreamp) await sendCat(rig.commands.getPreamp);
 }
 
 async function toggleAtt() {
   const rig = getSelectedRig();
   await sendCat(rig.commands.setAtt(!isAtt), false, 30);
-  await sendCat("RA0;");
+  if (rig.commands.getAtt) await sendCat(rig.commands.getAtt);
 }
 
 async function toggleAtu() {
