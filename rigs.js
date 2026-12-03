@@ -1,6 +1,6 @@
 // rigs.js - Definicje obsługiwanych radiostacji CAT
 
-const RIGS_VERSION = "0.0.9";
+const RIGS_VERSION = "0.0.10";
 
 // Tabela kalibracji S-metru Yaesu (wartość CAT 0-255 -> stopnie S / dB ponad S9).
 // Źródło: FTDX10 / FTDX101 / FT-991A (kalibracja na 14,2 MHz, AMP1; IPO ok. -10 dB, AMP2 ok. +10 dB).
