@@ -1,6 +1,6 @@
 // i18n.js - Tłumaczenia interfejsu (PL, EN, DE, IT, FR) oraz ikony flag SVG
 
-const I18N_VERSION = "0.0.9";
+const I18N_VERSION = "0.0.10";
 
 const LANGUAGES = {
   pl: {
@@ -49,7 +49,12 @@ const LANGUAGES = {
       logCopy: "Kopiuj",
       logSave: "Zapisz .txt",
       logCopied: "Log skopiowany do schowka",
-      logCopyErr: "Nie udało się skopiować"
+      logCopyErr: "Nie udało się skopiować",
+      txLimitLabel: "Limit (s):",
+      txLimitTitle: "Limit czasu nadawania w sekundach (0 = wyłączony)",
+      logTxLimit: "Limit TX przekroczony – nadawanie wyłączone",
+      logAutoConnect: "Automatyczne łączenie z poprzednim portem...",
+      logAutoNoResp: "Brak odpowiedzi radia na tym porcie"
     }
   },
   en: {
@@ -98,7 +103,12 @@ const LANGUAGES = {
       logCopy: "Copy",
       logSave: "Save .txt",
       logCopied: "Log copied to clipboard",
-      logCopyErr: "Copy failed"
+      logCopyErr: "Copy failed",
+      txLimitLabel: "Limit (s):",
+      txLimitTitle: "TX time limit in seconds (0 = off)",
+      logTxLimit: "TX limit reached – transmit switched off",
+      logAutoConnect: "Auto-connecting to previous port...",
+      logAutoNoResp: "No radio response on this port"
     }
   },
   de: {
@@ -147,7 +157,12 @@ const LANGUAGES = {
       logCopy: "Kopieren",
       logSave: ".txt speichern",
       logCopied: "Log in die Zwischenablage kopiert",
-      logCopyErr: "Kopieren fehlgeschlagen"
+      logCopyErr: "Kopieren fehlgeschlagen",
+      txLimitLabel: "Limit (s):",
+      txLimitTitle: "Sendezeitbegrenzung in Sekunden (0 = aus)",
+      logTxLimit: "Sendelimit erreicht – Senden abgeschaltet",
+      logAutoConnect: "Automatische Verbindung zum letzten Port...",
+      logAutoNoResp: "Keine Antwort des Funkgeräts an diesem Port"
     }
   },
   it: {
@@ -196,7 +211,12 @@ const LANGUAGES = {
       logCopy: "Copia",
       logSave: "Salva .txt",
       logCopied: "Log copiato negli appunti",
-      logCopyErr: "Copia non riuscita"
+      logCopyErr: "Copia non riuscita",
+      txLimitLabel: "Limite (s):",
+      txLimitTitle: "Limite tempo TX in secondi (0 = disattivato)",
+      logTxLimit: "Limite TX raggiunto – trasmissione disattivata",
+      logAutoConnect: "Connessione automatica alla porta precedente...",
+      logAutoNoResp: "Nessuna risposta dalla radio su questa porta"
     }
   },
   fr: {
@@ -245,7 +265,12 @@ const LANGUAGES = {
       logCopy: "Copier",
       logSave: "Enregistrer .txt",
       logCopied: "Journal copié dans le presse-papiers",
-      logCopyErr: "Échec de la copie"
+      logCopyErr: "Échec de la copie",
+      txLimitLabel: "Limite (s) :",
+      txLimitTitle: "Limite de durée d'émission en secondes (0 = désactivée)",
+      logTxLimit: "Limite TX atteinte – émission coupée",
+      logAutoConnect: "Connexion automatique au port précédent...",
+      logAutoNoResp: "Pas de réponse de la radio sur ce port"
     }
   }
 };
