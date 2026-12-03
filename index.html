@@ -408,21 +408,17 @@
   <!-- Tor odbiorczy RX i ATU -->
   <div class="panel">
     <div class="row" style="justify-content: space-between;">
-      <div>
+      <div id="preampBlock">
         <span class="label-muted" data-i18n="preampLabel">Przedwzmacniacz (Preamp):</span>
-        <div class="row">
-          <button class="cat-ctrl preamp-btn" data-preamp="0" onclick="setPreamp('0')" disabled>IPO</button>
-          <button class="cat-ctrl preamp-btn" data-preamp="1" onclick="setPreamp('1')" disabled>AMP1</button>
-          <button class="cat-ctrl preamp-btn" data-preamp="2" onclick="setPreamp('2')" disabled>AMP2</button>
-        </div>
+        <div class="row" id="preampButtons"></div>
       </div>
 
-      <div>
+      <div id="attBlock">
         <span class="label-muted" data-i18n="attLabel">Tłumik (ATT):</span>
         <button id="btnAtt" class="cat-ctrl" onclick="toggleAtt()" disabled>ATT</button>
       </div>
 
-      <div>
+      <div id="atuBlock">
         <span class="label-muted" data-i18n="atuLabel">Skrzynka antenowa:</span>
         <div class="row">
           <button id="btnAtu" class="cat-ctrl" onclick="toggleAtu()" disabled>ATU</button>
@@ -481,11 +477,16 @@
   <!-- Stopka z wersją -->
   <footer class="app-footer">
     <span>WebCAT Control</span>
-    <span id="appVersion">v0.0.10</span>
+    <span id="appVersion">v0.0.11</span>
   </footer>
 
-  <script src="i18n.js?v=0.0.10"></script>
-  <script src="rigs.js?v=0.0.10"></script>
-  <script src="app.js?v=0.0.10"></script>
+  <script src="i18n.js?v=0.0.11"></script>
+  <script src="rigs.js?v=0.0.11"></script>
+  <script src="rigs/ftdx10.js?v=0.0.11"></script>
+  <script src="rigs/ft710.js?v=0.0.11"></script>
+  <script src="rigs/ft891.js?v=0.0.11"></script>
+  <script src="rigs/ft991.js?v=0.0.11"></script>
+  <script src="rigs/ft991a.js?v=0.0.11"></script>
+  <script src="app.js?v=0.0.11"></script>
 </body>
 </html>
