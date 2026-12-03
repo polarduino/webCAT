@@ -1,6 +1,6 @@
 // app.js - Obsługa Web Serial API, kolejki CAT, motywów, języków i interfejsu
 
-const APP_VERSION = "0.0.9";
+const APP_VERSION = "0.0.10";
 
 let port = null;
 let reader = null;
@@ -27,6 +27,16 @@ let closing = false;
 const LOG_MAX_LINES = 300;
 let logPaused = false;
 let logPending = [];
+
+let txTimer = null;
+let txStartedAt = 0;
+let audioCtx = null;
+let rxFrameCount = 0;
+let autoConnecting = false;
+let peakValue = 0;
+let peakTime = 0;
+const TX_LIMIT_DEFAULT_S = 180;
+const SMETER_PEAK_HOLD_MS = 1500;
 
 let txQueue = Promise.resolve();
 const TX_PACING_MS = 50;
@@ -161,7 +171,7 @@ function setLanguage(code) {
   const modeStr = currentModeCode ? (rig.modes[currentModeCode] || currentModeCode) : "---";
   document.getElementById("modeBadge").textContent = `${t("modePrefix")}: ${modeStr}`;
   document.getElementById("smeterText").textContent = smeterText(currentSmeter);
-  document.getElementById("btnPtt").textContent = isTx ? t("pttActive") : t("pttIdle");
+  updatePttButton();
   document.querySelectorAll(".vfo-active-pill").forEach((el) => (el.textContent = t("activeTag")));
   const pauseBtn = document.getElementById("btnLogPause");
   if (pauseBtn) pauseBtn.textContent = logPaused ? t("logResume") : t("logPause");
@@ -222,12 +232,17 @@ function initApp() {
 
   applyRigProfileToUi();
   initLogToolbar();
+  initTxLimit();
   initLanguageSelector();
 
   if ("serial" in navigator) {
     navigator.serial.addEventListener("disconnect", (e) => {
       if (port && e.target === port) handleUnexpectedDisconnect();
     });
+    navigator.serial.addEventListener("connect", () => {
+      setTimeout(tryAutoConnect, 800);
+    });
+    tryAutoConnect();
   }
 }
 
@@ -250,6 +265,11 @@ function applyRigProfileToUi() {
     const el = document.getElementById(id);
     if (el) el.style.cursor = rig.supportsVfoSelect ? "pointer" : "default";
   });
+
+  const limitInput = document.getElementById("txLimitInput");
+  const savedLimit = localStorage.getItem(`cat_txlimit_${rigKey}`);
+  limitInput.value = savedLimit !== null ? savedLimit : TX_LIMIT_DEFAULT_S;
+  renderSmeterScale(rig);
 
   const pwrInput = document.getElementById("powerInput");
   pwrInput.min = rig.minPower;
@@ -329,31 +349,94 @@ async function selectVfo(vfo) {
 }
 
 // --- KOMUNIKACJA WEB SERIAL ---
+async function connectToPort(selectedPort, baudRate) {
+  const rig = getSelectedRig();
+  port = selectedPort;
+  try {
+    await openSerialStreams(baudRate);
+    toggleUiConnected(true);
+    logMsg(`${t("logConnected")}: ${rig.name} (${baudRate} bps)`);
+    return true;
+  } catch (err) {
+    logMsg(`${t("logConnErr")}: ${err.message}`, "err");
+    try { await closeSerialStreams(true); } catch (_) {}
+    port = null;
+    toggleUiConnected(false);
+    return false;
+  }
+}
+
+function saveAutoConnect(p, on) {
+  localStorage.setItem("cat_autoconnect", on ? "1" : "0");
+  if (on && p) {
+    const info = p.getInfo();
+    localStorage.setItem("cat_last_port", JSON.stringify({ vid: info.usbVendorId, pid: info.usbProductId }));
+  }
+}
+
 document.getElementById("btnConnect").addEventListener("click", async () => {
   if (!("serial" in navigator)) {
     alert(t("noWebSerial"));
     return;
   }
+  if (port || autoConnecting) return;
 
   const rig = getSelectedRig();
-
+  let selected;
   try {
     const options = rig.usbVendorId ? { filters: [{ usbVendorId: rig.usbVendorId }] } : {};
-    port = await navigator.serial.requestPort(options);
-    const baudRate = parseInt(document.getElementById("baudSelect").value, 10);
-
-    await openSerialStreams(baudRate);
-    toggleUiConnected(true);
-    logMsg(`${t("logConnected")}: ${rig.name} (${baudRate} bps)`);
+    selected = await navigator.serial.requestPort(options);
   } catch (err) {
     logMsg(`${t("logConnErr")}: ${err.message}`, "err");
-    if (port) {
-      try { await closeSerialStreams(true); } catch (_) {}
-    }
-    port = null;
-    toggleUiConnected(false);
+    return;
   }
+
+  const baudRate = parseInt(document.getElementById("baudSelect").value, 10);
+  if (await connectToPort(selected, baudRate)) saveAutoConnect(selected, true);
 });
+
+// Automatyczne połączenie z wcześniej autoryzowanym portem (po odświeżeniu strony / ponownym wpięciu USB)
+async function tryAutoConnect() {
+  if (port || autoConnecting) return;
+  if (!("serial" in navigator)) return;
+  if (localStorage.getItem("cat_autoconnect") !== "1") return;
+
+  autoConnecting = true;
+  try {
+    const rig = getSelectedRig();
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem("cat_last_port") || "null"); } catch (_) {}
+
+    let ports = await navigator.serial.getPorts();
+    ports = ports.filter((p) => {
+      const info = p.getInfo();
+      if (saved && saved.vid !== undefined && info.usbVendorId !== saved.vid) return false;
+      if (saved && saved.pid !== undefined && info.usbProductId !== saved.pid) return false;
+      if (!saved && rig.usbVendorId && info.usbVendorId !== rig.usbVendorId) return false;
+      return true;
+    });
+    if (!ports.length) return;
+
+    const baudRate = parseInt(document.getElementById("baudSelect").value, 10);
+    for (const p of ports) {
+      logMsg(t("logAutoConnect"));
+      rxFrameCount = 0;
+      if (!(await connectToPort(p, baudRate))) continue;
+
+      for (let i = 0; i < 15 && rxFrameCount === 0; i++) await sleep(100);
+      if (rxFrameCount > 0) return;
+
+      // Ten port nie odpowiada (np. drugi port Dual CP210x) - zamknij i spróbuj następny
+      logMsg(t("logAutoNoResp"), "err");
+      await closeSerialStreams(true);
+      port = null;
+      updateAtuUi(false, false);
+      toggleUiConnected(false);
+    }
+  } finally {
+    autoConnecting = false;
+  }
+}
 
 async function openSerialStreams(baudRate) {
   const rig = getSelectedRig();
@@ -393,12 +476,7 @@ async function closeSerialStreams(skipTxOff = false) {
         await sendCat(rig.commands.setPtt(false));
       } catch (_) {}
     }
-    if (isTx) {
-      isTx = false;
-      const btn = document.getElementById("btnPtt");
-      btn.classList.remove("ptt-active");
-      btn.textContent = t("pttIdle");
-    }
+    if (isTx) resetTxState();
 
     keepReading = false;
     const r = reader;
@@ -427,6 +505,7 @@ async function closeSerialStreams(skipTxOff = false) {
 }
 
 document.getElementById("btnDisconnect").addEventListener("click", async () => {
+  saveAutoConnect(null, false);
   await closeSerialStreams();
   port = null;
   updateAtuUi(false, false);
@@ -490,12 +569,14 @@ async function readLoop() {
 
 function parseCatResponse(frame) {
   const rig = getSelectedRig();
+  rxFrameCount++;
 
   const smeter = rig.parsers.smeter(frame);
   if (smeter !== null) {
     currentSmeter = smeter;
     const pct = Math.min(100, Math.round((smeter / 255) * 100));
     document.getElementById("smeterFill").style.width = pct + "%";
+    updateSmeterPeak(smeter);
     document.getElementById("smeterText").textContent = smeterText(smeter);
     const smBox = document.getElementById("logShowSm");
     if (smBox && smBox.checked) logMsg("RX <- " + frame, "sm");
@@ -686,20 +767,156 @@ async function tuneAtu() {
   await sendCat(rig.commands.getAtu);
 }
 
-document.getElementById("btnPtt").addEventListener("click", async () => {
-  const rig = getSelectedRig();
-  isTx = !isTx;
+// --- PTT, LIMIT CZASU TX ---
+function fmtTime(sec) {
+  const total = Math.floor(sec);
+  return `${Math.floor(total / 60)}:${pad(total % 60)}`;
+}
+
+function getTxLimitSec() {
+  const v = parseInt(document.getElementById("txLimitInput").value, 10);
+  return isNaN(v) || v < 0 ? 0 : Math.min(v, 3600);
+}
+
+function updatePttButton() {
   const btn = document.getElementById("btnPtt");
-  if (isTx) {
-    btn.classList.add("ptt-active");
-    btn.textContent = t("pttActive");
-    await sendCat(rig.commands.setPtt(true));
-  } else {
-    btn.classList.remove("ptt-active");
+  if (!btn) return;
+  if (!isTx) {
+    btn.classList.remove("ptt-active", "ptt-warn");
     btn.textContent = t("pttIdle");
-    await sendCat(rig.commands.setPtt(false));
+    return;
   }
+  const elapsed = (Date.now() - txStartedAt) / 1000;
+  const limit = getTxLimitSec();
+  btn.classList.add("ptt-active");
+  btn.classList.toggle("ptt-warn", limit > 0 && elapsed >= limit * 0.8);
+  btn.textContent = `${t("pttActive")} ${fmtTime(elapsed)}${limit > 0 ? ` / ${fmtTime(limit)}` : ""}`;
+}
+
+function stopTxTimer() {
+  if (txTimer) {
+    clearInterval(txTimer);
+    txTimer = null;
+  }
+}
+
+function txTick() {
+  if (!isTx) {
+    stopTxTimer();
+    return;
+  }
+  updatePttButton();
+  const limit = getTxLimitSec();
+  if (limit > 0 && (Date.now() - txStartedAt) / 1000 >= limit) {
+    logMsg(`${t("logTxLimit")} (${limit} s)`, "err");
+    beep();
+    setTx(false);
+  }
+}
+
+function resetTxState() {
+  isTx = false;
+  stopTxTimer();
+  updatePttButton();
+}
+
+async function setTx(on) {
+  if (on === isTx) return;
+  const rig = getSelectedRig();
+  isTx = on;
+  if (on) {
+    txStartedAt = Date.now();
+    stopTxTimer();
+    txTimer = setInterval(txTick, 250);
+  } else {
+    stopTxTimer();
+  }
+  updatePttButton();
+  await sendCat(rig.commands.setPtt(on));
+}
+
+function ensureAudio() {
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  } catch (_) {}
+}
+
+function beep() {
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "square";
+      osc.frequency.value = 880;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + i * 0.25);
+      osc.stop(now + i * 0.25 + 0.12);
+    }
+  } catch (_) {}
+}
+
+function initTxLimit() {
+  document.getElementById("txLimitInput").addEventListener("change", () => {
+    const rigKey = document.getElementById("rigSelect").value;
+    localStorage.setItem(`cat_txlimit_${rigKey}`, String(getTxLimitSec()));
+    updatePttButton();
+  });
+}
+
+// Zamknięcie / przeładowanie karty w trakcie nadawania: najlepsza próba wyłączenia TX
+// (przeglądarka nie gwarantuje dokończenia zapisu - nie zastępuje TOT w radiu).
+function emergencyTxOff() {
+  if (!isTx || !writer) return;
+  try {
+    const rig = getSelectedRig();
+    writer.write(rig.commands.setPtt(false)).catch(() => {});
+  } catch (_) {}
+}
+window.addEventListener("pagehide", emergencyTxOff);
+window.addEventListener("beforeunload", emergencyTxOff);
+
+document.getElementById("btnPtt").addEventListener("click", async () => {
+  ensureAudio();
+  await setTx(!isTx);
 });
+
+// --- S-METR: PODZIAŁKA I PEAK HOLD ---
+function renderSmeterScale(rig) {
+  const box = document.getElementById("smeterScale");
+  if (!box) return;
+  box.innerHTML = "";
+  const tbl = rig.smeterTable;
+  if (!tbl) return;
+  tbl.forEach((p) => {
+    let label = null;
+    if (p.db === 0 && p.s > 0 && p.s % 2 === 1) label = String(p.s);
+    else if (p.db > 0 && p.db % 20 === 0) label = "+" + p.db;
+    if (!label) return;
+    const sp = document.createElement("span");
+    sp.textContent = label;
+    sp.style.left = (p.raw / 255) * 100 + "%";
+    box.appendChild(sp);
+  });
+}
+
+function updateSmeterPeak(raw) {
+  const now = Date.now();
+  if (raw >= peakValue || now - peakTime > SMETER_PEAK_HOLD_MS) {
+    peakValue = raw;
+    peakTime = now;
+  }
+  const el = document.getElementById("smeterPeak");
+  if (el) el.style.left = Math.min(99.5, (peakValue / 255) * 100) + "%";
+}
 
 // --- MONITOR CAT (LOG) ---
 function pad(n, len = 2) {
