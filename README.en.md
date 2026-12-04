@@ -33,7 +33,7 @@ Next time: if you connected earlier and did not click **Disconnect**, the app re
 ### VFO and frequency
 - **VFO-A** and **VFO-B** show the frequencies. **Scrolling the mouse wheel over a digit** changes the frequency by that digit's step (e.g. over the 10 kHz digit – by 10 kHz). A tooltip with the step appears on hover.
 - Clicking a VFO block selects the active VFO (FTDX10 and FT-710 only; the other models have no VFO-select command).
-- **A ↔ B** swaps the VFOs, **A = B** copies A to B, **SPLIT** toggles split operation.
+- **A ↔ B** swaps the VFOs, **A = B** copies A to B, **SPLIT** toggles split operation (FT-991 and FT-991A use the `FT` command, the other models use `ST`).
 - The **Frequency in Hz** field + **Set VFO** sets the frequency of the active VFO.
 - The mode badge shows the current operating mode.
 
@@ -47,7 +47,7 @@ Next time: if you connected earlier and did not click **Disconnect**, the app re
 ### Bands, modes, receive path
 - **Quick band select** sets the active VFO frequency and the appropriate mode. The band list depends on the model.
 - **Mode** – quick-mode buttons (LSB, USB, CW-U, FM, AM, DATA-U).
-- **Preamp** (IPO/AMP1/AMP2) and **Attenuator (ATT)** – availability comes from the radio profile.
+- **Preamp** (e.g. IPO/AMP1/AMP2; FT-891: IPO/AMP) and **Attenuator (ATT)** (OFF/ATT, or OFF/6/12/18 dB on FTDX10 and FT-710) – levels come from the radio profile.
 - **Antenna tuner:** **ATU** toggles it, **TUNE** starts tuning (enabled when ATU is on).
 - **RF power (W)** – enter a value and click **Set W**; the range comes from the profile (e.g. 5–100 W).
 
@@ -59,6 +59,8 @@ Next time: if you connected earlier and did not click **Disconnect**, the app re
 
 > **Note:** this is a software safeguard. If the browser freezes or the tab is in the background, the timer may be late or fail. **Also set the TOT (Time-Out Timer) in the radio's menu.**
 
+> **RTS/DTR:** in the radio's menu set the serial-port PTT selection items (e.g. `RPTT SELECT`, `PC KEYING`, `DATA PTT SELECT`) to **OFF** or **DAKY**. With RTS/DTR selected, merely opening the port may key the transmitter. The app sets DTR=0 right after opening the port, but this does not fully protect (a short pulse may occur on open). The app does not change RTS, because radios with the `CAT RTS` menu enabled (default on FT-891, FT-991, FT-991A) may require it.
+
 ### CAT monitor (log)
 - Shows frames sent (`TX ->`) and received (`RX <-`), errors and system messages – with millisecond timestamps and colors by type.
 - **TX**, **RX**, **S-Meter** filters (S-meter replies are hidden by default because they arrive several times per second).
@@ -67,6 +69,9 @@ Next time: if you connected earlier and did not click **Disconnect**, the app re
 
 ### Auto-connect
 After a successful connection the app remembers the port. After a page reload or replugging the USB cable it connects by itself, without the port picker. Each candidate gets 1.5 s to answer; a port that stays silent (e.g. the second port of a Dual CP210x) is closed and the next one is tried. **Disconnect** turns auto-connect off until the next manual connection.
+
+### Model check (ID)
+After connecting, the app asks the radio with `ID;` and compares the answer with the selected profile's `modelId` (FTDX10 `0761`, FT-710 `0800`, FT-891 `0650`, FT-991 `0570`, FT-991A `0670`). On a match a confirmation appears in the log; on a mismatch a red warning names the detected radio. The connection is not interrupted.
 
 ### Stored settings (localStorage)
 Theme, language, last radio, baud rate and TX limit per radio, and auto-connect data. Everything stays local in the browser and is not sent to any server.
@@ -90,7 +95,7 @@ Each model is a **self-contained file** in `rigs/` – you edit its commands, pa
 ### Adding a new Yaesu model
 1. Copy the closest file, e.g. `rigs/ft991a.js` → `rigs/newmodel.js`.
 2. Change the key in `RIG_FILE_VERSIONS.KEY` and `RIG_PROFILES.KEY` (the key must be unique) and `name`.
-3. Adjust the fields: `defaultBaud`, `usbVendorId`, `minFreq`/`maxFreq`, `minPower`/`maxPower`, `supportsVfoSelect`, `smeterTable`, `preampLevels`, `commands`, `parsers`, `modes`, `quickModes`, `bands`.
+3. Adjust the fields: `modelId` (code from the `ID` command), `defaultBaud`, `usbVendorId`, `minFreq`/`maxFreq`, `minPower`/`maxPower`, `supportsVfoSelect`, `smeterTable`, `preampLevels`, `attLevels`, `serialSignals`, `commands`, `parsers`, `modes`, `quickModes`, `bands`.
 4. Add `<script src="rigs/newmodel.js?v=…"></script>` to `index.html` after `rigs.js` and before `app.js`. The order of these lines sets the order in the radio list.
 
 The preamp, ATT and ATU blocks hide automatically when the profile lacks the corresponding commands (`setPreamp`/`preampLevels`, `setAtt`, `setAtu`).
@@ -118,6 +123,7 @@ On startup the app compares the versions of all files with `APP_VERSION`. If any
 | Connected but no data | CAT baud rate in the radio = baud rate in the app; correct port selected (with two ports – "Enhanced"). |
 | "Connection error", port busy | Another program is using the COM port – close it. |
 | "WARNING (cache)" message | Ctrl+Shift+R; if that does not help, clear the site cache. |
+| Red model-mismatch warning | The selected profile differs from the radio's model (answer to `ID;`) – select the correct transceiver. |
 | Clicking VFO-B does nothing | Model without a VFO-select command (FT-891, FT-991, FT-991A) – use **A ↔ B**. |
 
 ## Limitations
