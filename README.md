@@ -33,7 +33,7 @@ Kolejne uruchomienia: jeśli wcześniej połączyłeś się i nie klikałeś **R
 ### VFO i częstotliwość
 - **VFO-A** i **VFO-B** pokazują częstotliwości. Przewijanie **kółkiem myszy nad cyfrą** zmienia częstotliwość o krok tej cyfry (np. nad cyfrą dziesiątek kHz – o 10 kHz). Podpowiedź z krokiem pojawia się po najechaniu.
 - Kliknięcie bloku VFO wybiera aktywny VFO (tylko FTDX10 i FT-710; pozostałe modele nie mają komendy wyboru VFO).
-- **A ↔ B** zamienia VFO, **A = B** kopiuje A do B, **SPLIT** włącza pracę split.
+- **A ↔ B** zamienia VFO, **A = B** kopiuje A do B, **SPLIT** włącza pracę split (FT-991 i FT-991A przez komendę `FT`, pozostałe modele przez `ST`).
 - Pole **Częstotliwość w Hz** + **Ustaw VFO** ustawia częstotliwość aktywnego VFO.
 - Plakietka z emisją pokazuje bieżący tryb pracy.
 
@@ -47,7 +47,7 @@ Kolejne uruchomienia: jeśli wcześniej połączyłeś się i nie klikałeś **R
 ### Pasma, tryby, tor odbiorczy
 - **Szybki wybór pasma** ustawia częstotliwość aktywnego VFO i właściwą emisję. Lista pasm zależy od modelu.
 - **Emisja (Mode)** – przyciski szybkich trybów (LSB, USB, CW-U, FM, AM, DATA-U).
-- **Przedwzmacniacz** (IPO/AMP1/AMP2) i **Tłumik (ATT)** – ich dostępność wynika z profilu radia.
+- **Przedwzmacniacz** (np. IPO/AMP1/AMP2; FT-891: IPO/AMP) i **Tłumik (ATT)** (OFF/ATT albo w FTDX10 i FT-710 OFF/6/12/18 dB) – poziomy wynikają z profilu radia.
 - **Skrzynka antenowa:** **ATU** włącza/wyłącza, **TUNE** uruchamia strojenie (aktywny, gdy ATU jest włączone).
 - **Moc RF (W)** – wpisz wartość i kliknij **Ustaw W**; zakres wynika z profilu (np. 5–100 W).
 
@@ -59,6 +59,8 @@ Kolejne uruchomienia: jeśli wcześniej połączyłeś się i nie klikałeś **R
 
 > **Uwaga:** to zabezpieczenie programowe. Gdy przeglądarka się zawiesi lub karta jest w tle, zegar może się spóźniać albo nie zadziałać. **Ustaw dodatkowo TOT (Time-Out Timer) w menu radia.**
 
+> **RTS/DTR:** w menu radia pozycje wyboru PTT przez port szeregowy (np. `RPTT SELECT`, `PC KEYING`, `DATA PTT SELECT`) ustaw na **OFF** lub **DAKY**. Przy ustawieniu RTS/DTR samo otwarcie portu może włączyć nadawanie. Program ustawia DTR=0 zaraz po otwarciu portu, ale nie chroni to w pełni (przy otwarciu może wystąpić krótki impuls). Sygnału RTS program nie zmienia, bo radia z włączonym menu `CAT RTS` (domyślnie FT-891, FT-991, FT-991A) mogą go wymagać.
+
 ### Monitor CAT (log)
 - Pokazuje ramki wysyłane (`TX ->`) i odbierane (`RX <-`), błędy i komunikaty systemu – z czasem co do milisekundy i kolorami wg typu.
 - Filtry **TX**, **RX**, **S-Meter** (odpowiedzi S-metru są domyślnie ukryte, bo przychodzą kilka razy na sekundę).
@@ -67,6 +69,9 @@ Kolejne uruchomienia: jeśli wcześniej połączyłeś się i nie klikałeś **R
 
 ### Auto-połączenie
 Po udanym połączeniu program zapamiętuje port. Po odświeżeniu strony lub ponownym wpięciu USB łączy się sam, bez okna wyboru. Każdy kandydat ma 1,5 s na odpowiedź radia – port, który milczy (np. drugi port Dual CP210x), jest zamykany i sprawdzany jest następny. Przycisk **Rozłącz** wyłącza auto-połączenie do następnego ręcznego połączenia.
+
+### Kontrola modelu (ID)
+Po połączeniu program pyta radio komendą `ID;` i porównuje odpowiedź z `modelId` wybranego profilu (FTDX10 `0761`, FT-710 `0800`, FT-891 `0650`, FT-991 `0570`, FT-991A `0670`). Przy zgodności w logu pojawia się potwierdzenie, przy niezgodności czerwone ostrzeżenie z nazwą wykrytego radia. Połączenie nie jest przerywane.
 
 ### Zapisywane ustawienia (localStorage)
 Motyw, język, ostatnia stacja, prędkość i limit TX osobno dla każdej stacji oraz dane auto-połączenia. Dane są lokalne w przeglądarce i nie trafiają na żaden serwer.
@@ -90,7 +95,7 @@ Każdy model ma **samodzielny plik** w `rigs/` – komendy, parsery, tryby, pasm
 ### Dodawanie nowego modelu Yaesu
 1. Skopiuj najbliższy plik, np. `rigs/ft991a.js` → `rigs/nowy.js`.
 2. Zmień klucz w `RIG_FILE_VERSIONS.KLUCZ` i `RIG_PROFILES.KLUCZ` (klucz musi być unikalny) oraz `name`.
-3. Dostosuj pola: `defaultBaud`, `usbVendorId`, `minFreq`/`maxFreq`, `minPower`/`maxPower`, `supportsVfoSelect`, `smeterTable`, `preampLevels`, `commands`, `parsers`, `modes`, `quickModes`, `bands`.
+3. Dostosuj pola: `modelId` (kod z komendy `ID`), `defaultBaud`, `usbVendorId`, `minFreq`/`maxFreq`, `minPower`/`maxPower`, `supportsVfoSelect`, `smeterTable`, `preampLevels`, `attLevels`, `serialSignals`, `commands`, `parsers`, `modes`, `quickModes`, `bands`.
 4. Dopisz `<script src="rigs/nowy.js?v=…"></script>` w `index.html` po `rigs.js` i przed `app.js`. Kolejność tych linii wyznacza kolejność na liście stacji.
 
 Bloki preampu, ATT i ATU chowają się automatycznie, jeśli profil nie ma odpowiednich komend (`setPreamp`/`preampLevels`, `setAtt`, `setAtu`).
@@ -118,6 +123,7 @@ Przy starcie program porównuje wersje wszystkich plików z `APP_VERSION`. Jeśl
 | Połączono, ale brak danych | Prędkość CAT w radiu = prędkość w programie; czy wybrano właściwy port (przy dwóch portach – „Enhanced”). |
 | „Błąd połączenia”, port zajęty | Inny program używa portu COM – zamknij go. |
 | Ostrzeżenie „UWAGA (cache)” | Ctrl+Shift+R, a jeśli nie pomaga – wyczyść cache strony. |
+| Czerwone ostrzeżenie o niezgodności modelu | Wybrany profil różni się od modelu radia (odpowiedź na `ID;`) – wybierz właściwą radiostację. |
 | Kliknięcie VFO-B nic nie robi | Model bez komendy wyboru VFO (FT-891, FT-991, FT-991A) – użyj **A ↔ B**. |
 
 ## Ograniczenia
