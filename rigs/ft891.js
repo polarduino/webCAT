@@ -1,10 +1,11 @@
 // rigs/ft891.js - Profil radiostacji Yaesu FT-891
 // Samodzielny plik modelu: wszystkie różnice (komendy, parsery, tryby, pasma, S-metr, preamp) edytuj tutaj.
 
-RIG_FILE_VERSIONS.FT891 = "0.0.11";
+RIG_FILE_VERSIONS.FT891 = "0.0.12";
 
 RIG_PROFILES.FT891 = {
   name: "Yaesu FT-891",
+  modelId: "0650",
   defaultBaud: 38400,
   usbVendorId: 0x10C4,
   delimiter: ";",
@@ -35,12 +36,17 @@ RIG_PROFILES.FT891 = {
   ],
   preampLevels: [
     { value: "0", label: "IPO" },
-    { value: "1", label: "AMP1" },
-    { value: "2", label: "AMP2" }
+    { value: "1", label: "AMP" }
   ],
 
+  attLevels: [
+    { value: "0", label: "OFF" },
+    { value: "1", label: "ATT" }
+  ],
+  // Po otwarciu portu: DTR=0 (RTS zostaje bez zmian - przy włączonym "CAT RTS" radio może go wymagać).
+  serialSignals: { dataTerminalReady: false },
   commands: {
-    init: ["AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
+    init: ["ID;", "AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
     getFreqA: "FA;",
     setFreqA: (hz) => `FA${Math.round(hz).toString().padStart(9, "0")};`,
     getFreqB: "FB;",
@@ -57,30 +63,32 @@ RIG_PROFILES.FT891 = {
     setPtt: (tx) => (tx ? "TX1;" : "TX0;"),
     setPreamp: (val) => `PA0${val};`,
     getPreamp: "PA0;",
-    setAtt: (on) => (on ? "RA01;" : "RA00;"),
+    setAtt: (val) => `RA0${val};`,
     getAtt: "RA0;",
+      getId: "ID;",
     getAtu: "AC;",
-    setAtu: (on) => (on ? "AC011;" : "AC000;"),
-    tuneAtu: "AC012;"
+    setAtu: (on) => (on ? "AC001;" : "AC000;"),
+    tuneAtu: "AC002;"
   },
 
   parsers: {
     freqA: (frame) => (frame.startsWith("FA") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
     freqB: (frame) => (frame.startsWith("FB") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
     vfoSelect: () => null,
-    split: (frame) => (frame.startsWith("ST") && frame.length === 4 ? frame[2] === "1" : null),
+    split: (frame) => (frame.startsWith("ST") && frame.length === 4 ? (frame[2] === "1" || frame[2] === "2") : null),
     mode: (frame) => (frame.startsWith("MD0") && frame.length === 5 ? frame[3] : null),
     smeter: (frame) => (frame.startsWith("SM0") && frame.length === 7 ? parseInt(frame.slice(3, 6), 10) : null),
     power: (frame) => (frame.startsWith("PC") && frame.length === 6 ? parseInt(frame.slice(2, 5), 10) : null),
     preamp: (frame) => (frame.startsWith("PA0") && frame.length === 5 ? frame[3] : null),
-    att: (frame) => (frame.startsWith("RA0") && frame.length === 5 ? frame[3] === "1" : null),
-    atu: (frame) => (frame.startsWith("AC") && frame.length === 6 ? { on: frame[3] === "1", tuning: frame[4] === "2" } : null)
+    att: (frame) => (frame.startsWith("RA0") && frame.length === 5 ? frame[3] : null),
+    id: (frame) => (frame.startsWith("ID") && frame.length === 7 ? frame.slice(2, 6) : null),
+      atu: (frame) => (frame.startsWith("AC") && frame.length === 6 ? { on: frame[4] !== "0", tuning: frame[4] === "2" } : null)
   },
 
   modes: {
     "1": "LSB", "2": "USB", "3": "CW-U", "4": "FM", "5": "AM",
     "6": "RTTY-L", "7": "CW-L", "8": "DATA-L", "9": "RTTY-U",
-    "A": "DATA-FM", "B": "FM-N", "C": "DATA-U", "D": "AM-N"
+    "B": "FM-N", "C": "DATA-U", "D": "AM-N"
   },
   quickModes: ["1", "2", "3", "4", "5", "C"],
 
