@@ -1,6 +1,6 @@
 // app.js - Obsługa Web Serial API, kolejki CAT, motywów, języków i interfejsu
 
-const APP_VERSION = "0.0.11";
+const APP_VERSION = "0.0.12";
 
 let port = null;
 let reader = null;
@@ -16,7 +16,6 @@ let activeVfo = "A";
 let currentModeCode = null;
 let currentSmeter = 0;
 let isSplit = false;
-let isAtt = false;
 let isAtuOn = false;
 let isAtuTuning = false;
 let isTx = false;
@@ -75,6 +74,11 @@ function formatSmeter(raw, rig) {
 
 function smeterText(raw) {
   return `${t("smeterLabel")}: ${formatSmeter(raw, getSelectedRig())} (${raw}/255)`;
+}
+
+// Podstawianie {zmiennych} w tłumaczeniach
+function tf(key, vars) {
+  return t(key).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] !== undefined ? vars[k] : m));
 }
 
 function getSelectedRig() {
@@ -312,7 +316,20 @@ function applyRigProfileToUi() {
     btn.onclick = () => setPreamp(lvl.value);
     preampContainer.appendChild(btn);
   });
-  document.getElementById("attBlock").style.display = rig.commands.setAtt ? "" : "none";
+  const attBlock = document.getElementById("attBlock");
+  const attContainer = document.getElementById("attButtons");
+  attContainer.innerHTML = "";
+  const attLevels = rig.attLevels || [];
+  attBlock.style.display = attLevels.length && rig.commands.setAtt ? "" : "none";
+  attLevels.forEach((lvl) => {
+    const btn = document.createElement("button");
+    btn.className = "cat-ctrl att-btn";
+    btn.dataset.att = lvl.value;
+    btn.textContent = lvl.label;
+    btn.disabled = !port;
+    btn.onclick = () => setAtt(lvl.value);
+    attContainer.appendChild(btn);
+  });
   document.getElementById("atuBlock").style.display = rig.commands.setAtu ? "" : "none";
 
   const modeContainer = document.getElementById("modeButtons");
@@ -464,6 +481,10 @@ async function openSerialStreams(baudRate) {
   const rig = getSelectedRig();
   await port.open({ baudRate, dataBits: 8, stopBits: 1, parity: "none" });
 
+  if (rig.serialSignals && typeof port.setSignals === "function") {
+    try { await port.setSignals(rig.serialSignals); } catch (_) {}
+  }
+
   const textEncoder = new TextEncoderStream();
   writableStreamClosed = textEncoder.readable.pipeTo(port.writable);
   writer = textEncoder.writable.getWriter();
@@ -611,6 +632,14 @@ function parseCatResponse(frame) {
 
   logMsg("RX <- " + frame, "rx");
 
+  if (rig.parsers.id) {
+    const id = rig.parsers.id(frame);
+    if (id !== null) {
+      checkModelId(id);
+      return;
+    }
+  }
+
   if (rig.parsers.vfoSelect) {
     const vfo = rig.parsers.vfoSelect(frame);
     if (vfo !== null) {
@@ -666,8 +695,9 @@ function parseCatResponse(frame) {
 
   const att = rig.parsers.att(frame);
   if (att !== null) {
-    isAtt = att;
-    document.getElementById("btnAtt").classList.toggle("active", isAtt);
+    document.querySelectorAll(".att-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.att === att);
+    });
     return;
   }
 
@@ -770,9 +800,9 @@ async function setPreamp(val) {
   if (rig.commands.getPreamp) await sendCat(rig.commands.getPreamp);
 }
 
-async function toggleAtt() {
+async function setAtt(val) {
   const rig = getSelectedRig();
-  await sendCat(rig.commands.setAtt(!isAtt), false, 30);
+  await sendCat(rig.commands.setAtt(val), false, 30);
   if (rig.commands.getAtt) await sendCat(rig.commands.getAtt);
 }
 
@@ -787,6 +817,18 @@ async function tuneAtu() {
   const rig = getSelectedRig();
   await sendCat(rig.commands.tuneAtu, false, 60);
   await sendCat(rig.commands.getAtu);
+}
+
+// --- KONTROLA MODELU (komenda ID) ---
+function checkModelId(id) {
+  const rig = getSelectedRig();
+  if (!rig.modelId) return;
+  if (id === rig.modelId) {
+    logMsg(tf("logModelOk", { name: rig.name, id }));
+    return;
+  }
+  const found = Object.values(RIG_PROFILES).find((p) => p.modelId === id);
+  logMsg(tf("logModelMismatch", { sel: rig.name, det: found ? found.name : t("logModelUnknown"), id }), "err");
 }
 
 // --- PTT, LIMIT CZASU TX ---
