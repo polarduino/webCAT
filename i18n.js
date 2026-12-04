@@ -1,6 +1,6 @@
 // i18n.js - Tłumaczenia interfejsu (PL, EN, DE, IT, FR) oraz ikony flag SVG
 
-const I18N_VERSION = "0.0.11";
+const I18N_VERSION = "0.0.12";
 
 const LANGUAGES = {
   pl: {
@@ -54,7 +54,10 @@ const LANGUAGES = {
       txLimitTitle: "Limit czasu nadawania w sekundach (0 = wyłączony)",
       logTxLimit: "Limit TX przekroczony – nadawanie wyłączone",
       logAutoConnect: "Automatyczne łączenie z poprzednim portem...",
-      logAutoNoResp: "Brak odpowiedzi radia na tym porcie"
+      logAutoNoResp: "Brak odpowiedzi radia na tym porcie",
+      logModelOk: "Model potwierdzony: {name} (ID{id})",
+      logModelMismatch: "UWAGA: wybrano {sel}, a radio to {det} (ID{id}) – wybierz właściwą radiostację",
+      logModelUnknown: "nieznany model"
     }
   },
   en: {
@@ -108,7 +111,10 @@ const LANGUAGES = {
       txLimitTitle: "TX time limit in seconds (0 = off)",
       logTxLimit: "TX limit reached – transmit switched off",
       logAutoConnect: "Auto-connecting to previous port...",
-      logAutoNoResp: "No radio response on this port"
+      logAutoNoResp: "No radio response on this port",
+      logModelOk: "Model confirmed: {name} (ID{id})",
+      logModelMismatch: "WARNING: {sel} selected, but the radio is {det} (ID{id}) – select the correct transceiver",
+      logModelUnknown: "unknown model"
     }
   },
   de: {
@@ -162,7 +168,10 @@ const LANGUAGES = {
       txLimitTitle: "Sendezeitbegrenzung in Sekunden (0 = aus)",
       logTxLimit: "Sendelimit erreicht – Senden abgeschaltet",
       logAutoConnect: "Automatische Verbindung zum letzten Port...",
-      logAutoNoResp: "Keine Antwort des Funkgeräts an diesem Port"
+      logAutoNoResp: "Keine Antwort des Funkgeräts an diesem Port",
+      logModelOk: "Modell bestätigt: {name} (ID{id})",
+      logModelMismatch: "ACHTUNG: {sel} gewählt, das Funkgerät ist jedoch {det} (ID{id}) – bitte das richtige Gerät wählen",
+      logModelUnknown: "unbekanntes Modell"
     }
   },
   it: {
@@ -216,7 +225,10 @@ const LANGUAGES = {
       txLimitTitle: "Limite tempo TX in secondi (0 = disattivato)",
       logTxLimit: "Limite TX raggiunto – trasmissione disattivata",
       logAutoConnect: "Connessione automatica alla porta precedente...",
-      logAutoNoResp: "Nessuna risposta dalla radio su questa porta"
+      logAutoNoResp: "Nessuna risposta dalla radio su questa porta",
+      logModelOk: "Modello confermato: {name} (ID{id})",
+      logModelMismatch: "ATTENZIONE: selezionato {sel}, ma la radio è {det} (ID{id}) – seleziona il ricetrasmettitore corretto",
+      logModelUnknown: "modello sconosciuto"
     }
   },
   fr: {
@@ -270,7 +282,10 @@ const LANGUAGES = {
       txLimitTitle: "Limite de durée d'émission en secondes (0 = désactivée)",
       logTxLimit: "Limite TX atteinte – émission coupée",
       logAutoConnect: "Connexion automatique au port précédent...",
-      logAutoNoResp: "Pas de réponse de la radio sur ce port"
+      logAutoNoResp: "Pas de réponse de la radio sur ce port",
+      logModelOk: "Modèle confirmé : {name} (ID{id})",
+      logModelMismatch: "ATTENTION : {sel} sélectionné, mais la radio est {det} (ID{id}) – choisissez le bon émetteur-récepteur",
+      logModelUnknown: "modèle inconnu"
     }
   }
 };
