@@ -42,7 +42,15 @@ Kolejne uruchomienia: jeśli wcześniej połączyłeś się i nie klikałeś **R
 - Pasek jest liniowy względem wartości CAT 0–255, z podziałką (1, 3, 5, 7, 9, +20, +40, +60) i znacznikiem szczytu (przytrzymanie 1,5 s).
 - Kalibracja Yaesu jest fabrycznie wykonana na 14,2 MHz z AMP1; przy IPO odczyt jest niższy o ok. 10 dB, przy AMP2 wyższy o ok. 10 dB.
 - Tabele przeliczeniowe: zweryfikowane dla FTDX10 i FT-991A; dla FT-710, FT-891 i FT-991 skopiowane z FTDX10 (do ręcznej korekty w `rigs/<model>.js`).
-- Podczas nadawania i strojenia ATU S-metr nie jest odpytywany.
+- Podczas nadawania zamiast S-metru odpytywane są mierniki PO/SWR/ALC/COMP (patrz niżej). Podczas strojenia ATU nic nie jest odpytywane.
+
+### Pomiary TX (PO, SWR, ALC, COMP)
+- Panel pod S-metrem jest zawsze widoczny. W odbiorze pokazuje „--” i jest przygaszony.
+- Program wykrywa nadawanie także wtedy, gdy nadajesz z radia (mikrofon, PTT radia): w odbiorze co ok. 0,5 s pyta komendą `TX;`. W nadawaniu odpytuje `RM` (PO, SWR, ALC, COMP) co ok. 300 ms (stan `TX;` co ok. 0,9 s), a po jego zakończeniu wraca do S-metru.
+- **COMP** (kanał `RM3`) pokazuje kompresję procesora mowy w SSB/AM; przy wyłączonym procesorze odczyt jest bliski zeru.
+- Domyślnie pokazywana jest **wartość surowa** 0–255, np. `PO 128/255`. Radio nie zwraca jednostek, a instrukcje CAT nie podają przeliczenia na waty i SWR.
+- **Kalibracja (opcjonalna):** w pliku `rigs/<model>.js` wypełnij `meterCal` punktami `{ raw, value }` (np. z watomierza: ustaw moc 10/50/100 W, nadaj i zapisz odczyt surowy). Program interpoluje liniowo i pokazuje np. `PO 40 W` albo `SWR 1,3`. Puste tablice = wartość surowa.
+- Odczyty są przybliżone i zależą od radia, pasma i mocy – sprawdzaj je własnym miernikiem.
 
 ### Pasma, tryby, tor odbiorczy
 - **Szybki wybór pasma** ustawia częstotliwość aktywnego VFO i właściwą emisję. Lista pasm zależy od modelu.
@@ -63,7 +71,7 @@ Kolejne uruchomienia: jeśli wcześniej połączyłeś się i nie klikałeś **R
 
 ### Monitor CAT (log)
 - Pokazuje ramki wysyłane (`TX ->`) i odbierane (`RX <-`), błędy i komunikaty systemu – z czasem co do milisekundy i kolorami wg typu.
-- Filtry **TX**, **RX**, **S-Meter** (odpowiedzi S-metru są domyślnie ukryte, bo przychodzą kilka razy na sekundę).
+- Filtry **TX**, **RX**, **Mierniki** (odpowiedzi S-metru, mierników TX i stanu nadawania są domyślnie ukryte, bo przychodzą kilka razy na sekundę).
 - **Pauza** wstrzymuje wyświetlanie (wpisy są buforowane i pokazują się po wznowieniu), **Wyczyść**, **Kopiuj** (do schowka) i **Zapisz .txt**.
 - Log trzyma ostatnie 300 wierszy. Przewija się na dół tylko wtedy, gdy już byłeś na dole.
 
@@ -95,7 +103,7 @@ Każdy model ma **samodzielny plik** w `rigs/` – komendy, parsery, tryby, pasm
 ### Dodawanie nowego modelu Yaesu
 1. Skopiuj najbliższy plik, np. `rigs/ft991a.js` → `rigs/nowy.js`.
 2. Zmień klucz w `RIG_FILE_VERSIONS.KLUCZ` i `RIG_PROFILES.KLUCZ` (klucz musi być unikalny) oraz `name`.
-3. Dostosuj pola: `modelId` (kod z komendy `ID`), `defaultBaud`, `usbVendorId`, `minFreq`/`maxFreq`, `minPower`/`maxPower`, `supportsVfoSelect`, `smeterTable`, `preampLevels`, `attLevels`, `serialSignals`, `commands`, `parsers`, `modes`, `quickModes`, `bands`.
+3. Dostosuj pola: `modelId` (kod z komendy `ID`), `defaultBaud`, `usbVendorId`, `minFreq`/`maxFreq`, `minPower`/`maxPower`, `supportsVfoSelect`, `smeterTable`, `preampLevels`, `attLevels`, `serialSignals`, `meters`, `meterCal`, `commands`, `parsers`, `modes`, `quickModes`, `bands`.
 4. Dopisz `<script src="rigs/nowy.js?v=…"></script>` w `index.html` po `rigs.js` i przed `app.js`. Kolejność tych linii wyznacza kolejność na liście stacji.
 
 Bloki preampu, ATT i ATU chowają się automatycznie, jeśli profil nie ma odpowiednich komend (`setPreamp`/`preampLevels`, `setAtt`, `setAtu`).
