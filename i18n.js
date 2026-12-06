@@ -1,6 +1,6 @@
 // i18n.js - Tłumaczenia interfejsu (PL, EN, DE, IT, FR) oraz ikony flag SVG
 
-const I18N_VERSION = "0.0.12";
+const I18N_VERSION = "0.0.14";
 
 const LANGUAGES = {
   pl: {
@@ -57,7 +57,9 @@ const LANGUAGES = {
       logAutoNoResp: "Brak odpowiedzi radia na tym porcie",
       logModelOk: "Model potwierdzony: {name} (ID{id})",
       logModelMismatch: "UWAGA: wybrano {sel}, a radio to {det} (ID{id}) – wybierz właściwą radiostację",
-      logModelUnknown: "nieznany model"
+      logModelUnknown: "nieznany model",
+      txMetersLabel: "Pomiary TX:",
+      metersFilter: "Mierniki"
     }
   },
   en: {
@@ -114,7 +116,9 @@ const LANGUAGES = {
       logAutoNoResp: "No radio response on this port",
       logModelOk: "Model confirmed: {name} (ID{id})",
       logModelMismatch: "WARNING: {sel} selected, but the radio is {det} (ID{id}) – select the correct transceiver",
-      logModelUnknown: "unknown model"
+      logModelUnknown: "unknown model",
+      txMetersLabel: "TX meters:",
+      metersFilter: "Meters"
     }
   },
   de: {
@@ -171,7 +175,9 @@ const LANGUAGES = {
       logAutoNoResp: "Keine Antwort des Funkgeräts an diesem Port",
       logModelOk: "Modell bestätigt: {name} (ID{id})",
       logModelMismatch: "ACHTUNG: {sel} gewählt, das Funkgerät ist jedoch {det} (ID{id}) – bitte das richtige Gerät wählen",
-      logModelUnknown: "unbekanntes Modell"
+      logModelUnknown: "unbekanntes Modell",
+      txMetersLabel: "Sendemessung:",
+      metersFilter: "Messwerte"
     }
   },
   it: {
@@ -228,7 +234,9 @@ const LANGUAGES = {
       logAutoNoResp: "Nessuna risposta dalla radio su questa porta",
       logModelOk: "Modello confermato: {name} (ID{id})",
       logModelMismatch: "ATTENZIONE: selezionato {sel}, ma la radio è {det} (ID{id}) – seleziona il ricetrasmettitore corretto",
-      logModelUnknown: "modello sconosciuto"
+      logModelUnknown: "modello sconosciuto",
+      txMetersLabel: "Misure TX:",
+      metersFilter: "Misure"
     }
   },
   fr: {
@@ -285,7 +293,9 @@ const LANGUAGES = {
       logAutoNoResp: "Pas de réponse de la radio sur ce port",
       logModelOk: "Modèle confirmé : {name} (ID{id})",
       logModelMismatch: "ATTENTION : {sel} sélectionné, mais la radio est {det} (ID{id}) – choisissez le bon émetteur-récepteur",
-      logModelUnknown: "modèle inconnu"
+      logModelUnknown: "modèle inconnu",
+      txMetersLabel: "Mesures TX :",
+      metersFilter: "Mesures"
     }
   }
 };
