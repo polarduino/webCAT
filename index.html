@@ -247,6 +247,14 @@
     @keyframes ptt-blink { 50% { opacity: 0.55; } }
     button.ptt-warn { animation: ptt-blink 0.6s infinite; }
     .tx-limit { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .tx-meters { margin-top: 10px; transition: opacity 0.2s; }
+    .tx-meters.idle { opacity: 0.55; }
+    .tx-meters .label-muted { margin-bottom: 4px; }
+    .tx-meter-row { display: grid; grid-template-columns: 42px 1fr 96px; gap: 8px; align-items: center; margin-bottom: 3px; font-size: 12px; }
+    .tx-meter-name { font-weight: bold; color: var(--muted); }
+    .tx-meter-bar { height: 8px; background: var(--display-bg); border: 1px solid var(--display-border); border-radius: 4px; overflow: hidden; }
+    .tx-meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2ecc71 0%, #f1c40f 70%, #e74c3c 100%); transition: width 0.1s linear; }
+    .tx-meter-val { font-family: monospace; text-align: right; color: var(--text); }
     .smeter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2ecc71 0%, #f1c40f 70%, #e74c3c 100%); transition: width 0.1s linear; }
     #log {
       background: var(--display-bg);
@@ -393,6 +401,14 @@
     <div class="smeter-bar"><div id="smeterFill" class="smeter-fill"></div><div id="smeterPeak" class="smeter-peak"></div></div>
     <div id="smeterScale" class="smeter-scale"></div>
 
+    <div id="txMeters" class="tx-meters idle">
+      <span class="label-muted" data-i18n="txMetersLabel">Pomiary TX:</span>
+      <div class="tx-meter-row" data-meter="po"><span class="tx-meter-name">PO</span><div class="tx-meter-bar"><div class="tx-meter-fill"></div></div><span class="tx-meter-val">--</span></div>
+      <div class="tx-meter-row" data-meter="swr"><span class="tx-meter-name">SWR</span><div class="tx-meter-bar"><div class="tx-meter-fill"></div></div><span class="tx-meter-val">--</span></div>
+      <div class="tx-meter-row" data-meter="alc"><span class="tx-meter-name">ALC</span><div class="tx-meter-bar"><div class="tx-meter-fill"></div></div><span class="tx-meter-val">--</span></div>
+      <div class="tx-meter-row" data-meter="comp"><span class="tx-meter-name">COMP</span><div class="tx-meter-bar"><div class="tx-meter-fill"></div></div><span class="tx-meter-val">--</span></div>
+    </div>
+
     <div class="row" style="margin-top: 14px;">
       <input type="number" id="freqInput" data-i18n-placeholder="freqPlaceholder" placeholder="Częstotliwość w Hz (np. 7150000)" style="flex: 1;">
       <button class="cat-ctrl" onclick="setFrequencyFromInput()" disabled data-i18n="setFreqABtn">Ustaw VFO</button>
@@ -464,7 +480,7 @@
       <div class="row">
         <label class="log-filter"><input type="checkbox" id="logShowTx" checked> TX</label>
         <label class="log-filter"><input type="checkbox" id="logShowRx" checked> RX</label>
-        <label class="log-filter"><input type="checkbox" id="logShowSm"> <span data-i18n="smeterLabel">S-Meter</span></label>
+        <label class="log-filter"><input type="checkbox" id="logShowSm"> <span data-i18n="metersFilter">Mierniki</span></label>
         <button type="button" id="btnLogPause">Pauza</button>
         <button type="button" id="btnLogClear" data-i18n="logClear">Wyczyść</button>
         <button type="button" id="btnLogCopy" data-i18n="logCopy">Kopiuj</button>
@@ -477,16 +493,16 @@
   <!-- Stopka z wersją -->
   <footer class="app-footer">
     <span>WebCAT Control</span>
-    <span id="appVersion">v0.0.12</span>
+    <span id="appVersion">v0.0.14</span>
   </footer>
 
-  <script src="i18n.js?v=0.0.12"></script>
-  <script src="rigs.js?v=0.0.12"></script>
-  <script src="rigs/ftdx10.js?v=0.0.12"></script>
-  <script src="rigs/ft710.js?v=0.0.12"></script>
-  <script src="rigs/ft891.js?v=0.0.12"></script>
-  <script src="rigs/ft991.js?v=0.0.12"></script>
-  <script src="rigs/ft991a.js?v=0.0.12"></script>
-  <script src="app.js?v=0.0.12"></script>
+  <script src="i18n.js?v=0.0.14"></script>
+  <script src="rigs.js?v=0.0.14"></script>
+  <script src="rigs/ftdx10.js?v=0.0.14"></script>
+  <script src="rigs/ft710.js?v=0.0.14"></script>
+  <script src="rigs/ft891.js?v=0.0.14"></script>
+  <script src="rigs/ft991.js?v=0.0.14"></script>
+  <script src="rigs/ft991a.js?v=0.0.14"></script>
+  <script src="app.js?v=0.0.14"></script>
 </body>
 </html>
