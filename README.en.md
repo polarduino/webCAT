@@ -42,7 +42,15 @@ Next time: if you connected earlier and did not click **Disconnect**, the app re
 - The bar is linear in the CAT value 0–255, with a scale (1, 3, 5, 7, 9, +20, +40, +60) and a peak marker (held for 1.5 s).
 - Yaesu calibration is factory-done at 14.2 MHz with AMP1; with IPO the reading is about 10 dB lower, with AMP2 about 10 dB higher.
 - Conversion tables: verified for FTDX10 and FT-991A; for FT-710, FT-891 and FT-991 they are copied from FTDX10 (adjust manually in `rigs/<model>.js`).
-- The S-meter is not polled during transmit and ATU tuning.
+- During transmit the TX meters (PO/SWR/ALC/COMP, see below) are polled instead of the S-meter. Nothing is polled during ATU tuning.
+
+### TX meters (PO, SWR, ALC, COMP)
+- The panel under the S-meter is always visible. In receive it shows "--" and is dimmed.
+- The app also detects transmit started from the radio itself (microphone, radio PTT): in receive it asks with `TX;` about every 0.5 s. During transmit it polls `RM` (PO, SWR, ALC, COMP) about every 300 ms (the `TX;` state about every 0.9 s) and returns to the S-meter afterwards.
+- **COMP** (channel `RM3`) shows speech-processor compression in SSB/AM; with the processor off the reading stays near zero.
+- By default the **raw value** 0–255 is shown, e.g. `PO 128/255`. The radio returns no units and the CAT manuals give no conversion to watts or SWR.
+- **Calibration (optional):** in `rigs/<model>.js` fill `meterCal` with `{ raw, value }` points (e.g. from a wattmeter: set 10/50/100 W, transmit and note the raw reading). The app interpolates linearly and shows e.g. `PO 40 W` or `SWR 1.3`. Empty arrays = raw value.
+- Readings are approximate and depend on the radio, band and power – verify them with your own meter.
 
 ### Bands, modes, receive path
 - **Quick band select** sets the active VFO frequency and the appropriate mode. The band list depends on the model.
@@ -63,7 +71,7 @@ Next time: if you connected earlier and did not click **Disconnect**, the app re
 
 ### CAT monitor (log)
 - Shows frames sent (`TX ->`) and received (`RX <-`), errors and system messages – with millisecond timestamps and colors by type.
-- **TX**, **RX**, **S-Meter** filters (S-meter replies are hidden by default because they arrive several times per second).
+- **TX**, **RX**, **Meters** filters (S-meter, TX-meter and TX-state replies are hidden by default because they arrive several times per second).
 - **Pause** stops the display (entries are buffered and shown on resume), **Clear**, **Copy** (to clipboard) and **Save .txt**.
 - The log keeps the last 300 lines. It scrolls to the bottom only if you were already at the bottom.
 
@@ -95,7 +103,7 @@ Each model is a **self-contained file** in `rigs/` – you edit its commands, pa
 ### Adding a new Yaesu model
 1. Copy the closest file, e.g. `rigs/ft991a.js` → `rigs/newmodel.js`.
 2. Change the key in `RIG_FILE_VERSIONS.KEY` and `RIG_PROFILES.KEY` (the key must be unique) and `name`.
-3. Adjust the fields: `modelId` (code from the `ID` command), `defaultBaud`, `usbVendorId`, `minFreq`/`maxFreq`, `minPower`/`maxPower`, `supportsVfoSelect`, `smeterTable`, `preampLevels`, `attLevels`, `serialSignals`, `commands`, `parsers`, `modes`, `quickModes`, `bands`.
+3. Adjust the fields: `modelId` (code from the `ID` command), `defaultBaud`, `usbVendorId`, `minFreq`/`maxFreq`, `minPower`/`maxPower`, `supportsVfoSelect`, `smeterTable`, `preampLevels`, `attLevels`, `serialSignals`, `meters`, `meterCal`, `commands`, `parsers`, `modes`, `quickModes`, `bands`.
 4. Add `<script src="rigs/newmodel.js?v=…"></script>` to `index.html` after `rigs.js` and before `app.js`. The order of these lines sets the order in the radio list.
 
 The preamp, ATT and ATU blocks hide automatically when the profile lacks the corresponding commands (`setPreamp`/`preampLevels`, `setAtt`, `setAtu`).
