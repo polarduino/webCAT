@@ -1,6 +1,6 @@
 // app.js - Obsługa Web Serial API, kolejki CAT, motywów, języków i interfejsu
 
-const APP_VERSION = "0.0.12";
+const APP_VERSION = "0.0.14";
 
 let port = null;
 let reader = null;
@@ -32,6 +32,9 @@ let txStartedAt = 0;
 let audioCtx = null;
 let rxFrameCount = 0;
 let autoConnecting = false;
+let radioTx = false;
+let wasTransmitting = false;
+let lastTxPoll = 0;
 let peakValue = 0;
 let peakTime = 0;
 const TX_LIMIT_DEFAULT_S = 180;
@@ -498,11 +501,7 @@ async function openSerialStreams(baudRate) {
     await sendCat(cmd);
   }
 
-  smeterInterval = setInterval(() => {
-    if (port && !isTx && !isAtuTuning && rig.commands.getSmeter) {
-      sendCat(rig.commands.getSmeter, true);
-    }
-  }, 300);
+  smeterInterval = setInterval(pollMeters, 300);
 }
 
 async function closeSerialStreams(skipTxOff = false) {
@@ -542,6 +541,9 @@ async function closeSerialStreams(skipTxOff = false) {
       try { await port.close(); } catch (_) {}
     }
     readBuffer = "";
+    radioTx = false;
+    wasTransmitting = false;
+    clearMeters();
   } finally {
     closing = false;
   }
@@ -626,7 +628,17 @@ function parseCatResponse(frame) {
     return;
   }
 
-  if (frame.startsWith("RM0")) {
+  const meter = rig.parsers.meter ? rig.parsers.meter(frame) : null;
+  if (meter !== null) {
+    handleMeter(meter, frame);
+    return;
+  }
+
+  const txState = rig.parsers.tx ? rig.parsers.tx(frame) : null;
+  if (txState !== null) {
+    radioTx = txState !== "0";
+    const smBoxTx = document.getElementById("logShowSm");
+    if (smBoxTx && smBoxTx.checked) logMsg("RX <- " + frame, "sm");
     return;
   }
 
@@ -952,6 +964,89 @@ document.getElementById("btnPtt").addEventListener("click", async () => {
   ensureAudio();
   await setTx(!isTx);
 });
+
+// --- POMIARY TX (PO / SWR / ALC / COMP) I WYKRYWANIE NADAWANIA ---
+let txPollCycle = 0;
+function pollMeters() {
+  if (!port || isAtuTuning) return;
+  const rig = getSelectedRig();
+  const transmitting = isTx || radioTx;
+
+  if (transmitting) {
+    if (rig.commands.getMeter && rig.meters) {
+      ["po", "swr", "alc", "comp"].forEach((k) => {
+        if (rig.meters[k]) sendCat(rig.commands.getMeter(rig.meters[k]), true);
+      });
+    }
+    // TX; co trzeci cykl, żeby kolejka (pauza 50 ms) nadążała przy 4 komendach RM
+    txPollCycle = (txPollCycle + 1) % 3;
+    if (rig.commands.getTx && txPollCycle === 0) sendCat(rig.commands.getTx, true);
+  } else {
+    if (rig.commands.getSmeter) sendCat(rig.commands.getSmeter, true);
+    const now = Date.now();
+    if (rig.commands.getTx && now - lastTxPoll >= 500) {
+      lastTxPoll = now;
+      sendCat(rig.commands.getTx, true);
+    }
+  }
+
+  if (wasTransmitting && !transmitting) clearMeters();
+  wasTransmitting = transmitting;
+}
+
+function handleMeter(m, frame) {
+  const smBox = document.getElementById("logShowSm");
+  if (smBox && smBox.checked) logMsg("RX <- " + frame, "sm");
+
+  const rig = getSelectedRig();
+  const key = Object.keys(rig.meters || {}).find((k) => rig.meters[k] === m.ch);
+  if (!key) return;
+  if (!(isTx || radioTx)) return;
+  renderMeter(key, m.raw, rig);
+}
+
+// Interpolacja liniowa po punktach kalibracji; null, gdy brak (min. 2 punkty)
+function interpolateCal(points, raw) {
+  if (!points || points.length < 2) return null;
+  const pts = points.slice().sort((a, b) => a.raw - b.raw);
+  if (raw <= pts[0].raw) return pts[0].value;
+  if (raw >= pts[pts.length - 1].raw) return pts[pts.length - 1].value;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    if (raw >= a.raw && raw <= b.raw) {
+      const f = b.raw === a.raw ? 0 : (raw - a.raw) / (b.raw - a.raw);
+      return a.value + f * (b.value - a.value);
+    }
+  }
+  return null;
+}
+
+function formatMeterValue(key, raw, rig) {
+  const cal = rig.meterCal && rig.meterCal[key];
+  const v = cal ? interpolateCal(cal.points, raw) : null;
+  if (v === null) return `${raw}/255`;
+  const text = v.toLocaleString(currentLang, { maximumFractionDigits: v < 10 ? 1 : 0 });
+  return cal.unit ? `${text} ${cal.unit}` : text;
+}
+
+function renderMeter(key, raw, rig) {
+  const row = document.querySelector(`.tx-meter-row[data-meter="${key}"]`);
+  if (!row) return;
+  const pct = Math.max(0, Math.min(100, Math.round((raw / 255) * 100)));
+  row.querySelector(".tx-meter-fill").style.width = pct + "%";
+  row.querySelector(".tx-meter-val").textContent = formatMeterValue(key, raw, rig);
+  document.getElementById("txMeters").classList.remove("idle");
+}
+
+function clearMeters() {
+  document.querySelectorAll(".tx-meter-row").forEach((row) => {
+    row.querySelector(".tx-meter-fill").style.width = "0%";
+    row.querySelector(".tx-meter-val").textContent = "--";
+  });
+  const box = document.getElementById("txMeters");
+  if (box) box.classList.add("idle");
+}
 
 // --- S-METR: PODZIAŁKA I PEAK HOLD ---
 function renderSmeterScale(rig) {
