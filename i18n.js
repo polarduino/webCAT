@@ -1,6 +1,6 @@
 // i18n.js - Tłumaczenia interfejsu (PL, EN, DE, IT, FR) oraz ikony flag SVG
 
-const I18N_VERSION = "0.0.14";
+const I18N_VERSION = "0.0.15";
 
 const LANGUAGES = {
   pl: {
@@ -59,7 +59,12 @@ const LANGUAGES = {
       logModelMismatch: "UWAGA: wybrano {sel}, a radio to {det} (ID{id}) – wybierz właściwą radiostację",
       logModelUnknown: "nieznany model",
       txMetersLabel: "Pomiary TX:",
-      metersFilter: "Mierniki"
+      metersFilter: "Mierniki",
+      aboutBtn: "O programie",
+      aboutText: "Sterowanie radiostacjami Yaesu przez CAT z przeglądarki (Chrome/Edge, Web Serial API).",
+      aboutSupported: "Obsługiwane:",
+      aboutContact: "Kontakt z autorem:",
+      aboutClose: "Zamknij"
     }
   },
   en: {
@@ -118,7 +123,12 @@ const LANGUAGES = {
       logModelMismatch: "WARNING: {sel} selected, but the radio is {det} (ID{id}) – select the correct transceiver",
       logModelUnknown: "unknown model",
       txMetersLabel: "TX meters:",
-      metersFilter: "Meters"
+      metersFilter: "Meters",
+      aboutBtn: "About",
+      aboutText: "Control Yaesu transceivers over CAT from the browser (Chrome/Edge, Web Serial API).",
+      aboutSupported: "Supported:",
+      aboutContact: "Contact the author:",
+      aboutClose: "Close"
     }
   },
   de: {
@@ -177,7 +187,12 @@ const LANGUAGES = {
       logModelMismatch: "ACHTUNG: {sel} gewählt, das Funkgerät ist jedoch {det} (ID{id}) – bitte das richtige Gerät wählen",
       logModelUnknown: "unbekanntes Modell",
       txMetersLabel: "Sendemessung:",
-      metersFilter: "Messwerte"
+      metersFilter: "Messwerte",
+      aboutBtn: "Über das Programm",
+      aboutText: "Steuerung von Yaesu-Funkgeräten per CAT im Browser (Chrome/Edge, Web Serial API).",
+      aboutSupported: "Unterstützt:",
+      aboutContact: "Kontakt zum Autor:",
+      aboutClose: "Schließen"
     }
   },
   it: {
@@ -236,7 +251,12 @@ const LANGUAGES = {
       logModelMismatch: "ATTENZIONE: selezionato {sel}, ma la radio è {det} (ID{id}) – seleziona il ricetrasmettitore corretto",
       logModelUnknown: "modello sconosciuto",
       txMetersLabel: "Misure TX:",
-      metersFilter: "Misure"
+      metersFilter: "Misure",
+      aboutBtn: "Informazioni",
+      aboutText: "Controllo delle radio Yaesu via CAT dal browser (Chrome/Edge, Web Serial API).",
+      aboutSupported: "Supportati:",
+      aboutContact: "Contatta l'autore:",
+      aboutClose: "Chiudi"
     }
   },
   fr: {
@@ -295,7 +315,12 @@ const LANGUAGES = {
       logModelMismatch: "ATTENTION : {sel} sélectionné, mais la radio est {det} (ID{id}) – choisissez le bon émetteur-récepteur",
       logModelUnknown: "modèle inconnu",
       txMetersLabel: "Mesures TX :",
-      metersFilter: "Mesures"
+      metersFilter: "Mesures",
+      aboutBtn: "À propos",
+      aboutText: "Pilotage des émetteurs-récepteurs Yaesu par CAT depuis le navigateur (Chrome/Edge, Web Serial API).",
+      aboutSupported: "Pris en charge :",
+      aboutContact: "Contacter l'auteur :",
+      aboutClose: "Fermer"
     }
   }
 };
