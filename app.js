@@ -1,6 +1,6 @@
 // app.js - Obsługa Web Serial API, kolejki CAT, motywów, języków i interfejsu
 
-const APP_VERSION = "0.0.14";
+const APP_VERSION = "0.0.15";
 
 let port = null;
 let reader = null;
@@ -189,6 +189,23 @@ function setLanguage(code) {
   }
 }
 
+// --- O PROGRAMIE ---
+function initAbout() {
+  const dlg = document.getElementById("aboutDialog");
+  document.getElementById("btnAbout").addEventListener("click", () => {
+    document.getElementById("aboutVersion").textContent = `v${APP_VERSION}`;
+    document.getElementById("aboutRigs").textContent = Object.values(RIG_PROFILES)
+      .map((r) => r.name.replace(/^Yaesu /, ""))
+      .join(", ");
+    dlg.showModal();
+  });
+  document.getElementById("btnAboutClose").addEventListener("click", () => dlg.close());
+  // Kliknięcie w tło: celem zdarzenia jest wtedy sam <dialog>, nie jego zawartość
+  dlg.addEventListener("click", (e) => {
+    if (e.target === dlg) dlg.close();
+  });
+}
+
 // --- INICJALIZACJA APLIKACJI I WERYFIKACJA WERSJI ---
 function initApp() {
   const i18nVer = typeof I18N_VERSION !== "undefined" ? I18N_VERSION : "brak";
@@ -209,6 +226,7 @@ function initApp() {
   }
 
   initTheme();
+  initAbout();
   updateActiveVfoUi("A");
 
   const select = document.getElementById("rigSelect");
