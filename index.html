@@ -123,6 +123,21 @@
     }
     .theme-btn + .theme-btn { border-left: 1px solid var(--border); }
 
+    #btnAbout { min-width: 32px; font-size: 15px; }
+    .about-dialog {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0;
+      width: min(360px, calc(100vw - 32px));
+    }
+    .about-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+    .about-body { padding: 18px; font-size: 14px; line-height: 1.5; }
+    .about-body h2 { margin: 0 0 10px; font-size: 18px; }
+    .about-body p { margin: 0 0 10px; }
+    .about-body a { color: var(--accent); }
+
     .lang-dropdown { position: relative; display: inline-block; }
     .lang-trigger {
       display: inline-flex;
@@ -355,6 +370,8 @@
           </button>
         </div>
 
+        <button type="button" id="btnAbout" data-i18n-title="aboutBtn" title="O programie">ⓘ</button>
+
         <div class="lang-dropdown">
           <button type="button" id="langTrigger" class="lang-trigger"></button>
           <div id="langMenu" class="lang-menu"></div>
@@ -490,19 +507,32 @@
     <div id="log"></div>
   </div>
 
+  <!-- O programie -->
+  <dialog id="aboutDialog" class="about-dialog" aria-labelledby="aboutTitle">
+    <div class="about-body">
+      <h2 id="aboutTitle">WebCAT Control <span id="aboutVersion"></span></h2>
+      <p data-i18n="aboutText">Sterowanie radiostacjami Yaesu przez CAT z przeglądarki (Chrome/Edge, Web Serial API).</p>
+      <p><span data-i18n="aboutSupported">Obsługiwane:</span> <span id="aboutRigs"></span></p>
+      <p><span data-i18n="aboutContact">Kontakt z autorem:</span> <a href="mailto:pol.arduino@gmail.com">pol.arduino@gmail.com</a></p>
+      <div class="row" style="justify-content: flex-end;">
+        <button type="button" id="btnAboutClose" data-i18n="aboutClose">Zamknij</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Stopka z wersją -->
   <footer class="app-footer">
     <span>WebCAT Control</span>
-    <span id="appVersion">v0.0.14</span>
+    <span id="appVersion">v0.0.15</span>
   </footer>
 
-  <script src="i18n.js?v=0.0.14"></script>
-  <script src="rigs.js?v=0.0.14"></script>
-  <script src="rigs/ftdx10.js?v=0.0.14"></script>
-  <script src="rigs/ft710.js?v=0.0.14"></script>
-  <script src="rigs/ft891.js?v=0.0.14"></script>
-  <script src="rigs/ft991.js?v=0.0.14"></script>
-  <script src="rigs/ft991a.js?v=0.0.14"></script>
-  <script src="app.js?v=0.0.14"></script>
+  <script src="i18n.js?v=0.0.15"></script>
+  <script src="rigs.js?v=0.0.15"></script>
+  <script src="rigs/ftdx10.js?v=0.0.15"></script>
+  <script src="rigs/ft710.js?v=0.0.15"></script>
+  <script src="rigs/ft891.js?v=0.0.15"></script>
+  <script src="rigs/ft991.js?v=0.0.15"></script>
+  <script src="rigs/ft991a.js?v=0.0.15"></script>
+  <script src="app.js?v=0.0.15"></script>
 </body>
 </html>
