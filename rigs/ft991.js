@@ -1,16 +1,16 @@
-// rigs/ft991.js - Profil radiostacji Yaesu FT-991
+// rigs/ft891.js - Profil radiostacji Yaesu FT-891
 // Samodzielny plik modelu: wszystkie różnice (komendy, parsery, tryby, pasma, S-metr, preamp) edytuj tutaj.
 
-RIG_FILE_VERSIONS.FT991 = "0.0.14";
+RIG_FILE_VERSIONS.FT891 = "0.0.15";
 
-RIG_PROFILES.FT991 = {
-  name: "Yaesu FT-991",
-  modelId: "0570",
+RIG_PROFILES.FT891 = {
+  name: "Yaesu FT-891",
+  modelId: "0650",
   defaultBaud: 38400,
   usbVendorId: 0x10C4,
   delimiter: ";",
   minFreq: 30000,
-  maxFreq: 470000000,
+  maxFreq: 56000000,
   minPower: 5,
   maxPower: 100,
   supportsVfoSelect: false,
@@ -36,8 +36,7 @@ RIG_PROFILES.FT991 = {
   ],
   preampLevels: [
     { value: "0", label: "IPO" },
-    { value: "1", label: "AMP1" },
-    { value: "2", label: "AMP2" }
+    { value: "1", label: "AMP" }
   ],
 
   attLevels: [
@@ -59,15 +58,15 @@ RIG_PROFILES.FT991 = {
     comp: { unit: "dB", points: [] }
   },
   commands: {
-    init: ["ID;", "AI1;", "FA;", "FB;", "MD0;", "PC;", "FT;", "PA0;", "RA0;", "AC;"],
+    init: ["ID;", "AI1;", "FA;", "FB;", "MD0;", "PC;", "ST;", "PA0;", "RA0;", "AC;"],
     getFreqA: "FA;",
     setFreqA: (hz) => `FA${Math.round(hz).toString().padStart(9, "0")};`,
     getFreqB: "FB;",
     setFreqB: (hz) => `FB${Math.round(hz).toString().padStart(9, "0")};`,
     swapVfo: "SV;",
     copyAtoB: "AB;",
-    getSplit: "FT;",
-    setSplit: (on) => (on ? "FT3;" : "FT2;"),
+    getSplit: "ST;",
+    setSplit: (on) => (on ? "ST1;" : "ST0;"),
     getMode: "MD0;",
     setMode: (code) => `MD0${code};`,
     getPower: "PC;",
@@ -90,7 +89,7 @@ RIG_PROFILES.FT991 = {
     freqA: (frame) => (frame.startsWith("FA") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
     freqB: (frame) => (frame.startsWith("FB") && frame.length === 12 ? parseInt(frame.slice(2, 11), 10) : null),
     vfoSelect: () => null,
-    split: (frame) => (frame.startsWith("FT") && frame.length === 4 ? frame[2] === "1" : null),
+    split: (frame) => (frame.startsWith("ST") && frame.length === 4 ? (frame[2] === "1" || frame[2] === "2") : null),
     mode: (frame) => (frame.startsWith("MD0") && frame.length === 5 ? frame[3] : null),
     smeter: (frame) => (frame.startsWith("SM0") && frame.length === 7 ? parseInt(frame.slice(3, 6), 10) : null),
     power: (frame) => (frame.startsWith("PC") && frame.length === 6 ? parseInt(frame.slice(2, 5), 10) : null),
@@ -105,17 +104,17 @@ RIG_PROFILES.FT991 = {
   modes: {
     "1": "LSB", "2": "USB", "3": "CW-U", "4": "FM", "5": "AM",
     "6": "RTTY-L", "7": "CW-L", "8": "DATA-L", "9": "RTTY-U",
-    "A": "DATA-FM", "B": "FM-N", "C": "DATA-U", "D": "AM-N", "E": "C4FM"
+    "B": "FM-N", "C": "DATA-U", "D": "AM-N"
   },
   quickModes: ["1", "2", "3", "4", "5", "C"],
 
   bands: [
+    { label: "160m", freq: 1850000, mode: "1" },
     { label: "80m",  freq: 3710000, mode: "1" },
     { label: "40m",  freq: 7150000, mode: "1" },
     { label: "20m",  freq: 14200000, mode: "2" },
+    { label: "15m",  freq: 21250000, mode: "2" },
     { label: "10m",  freq: 28400000, mode: "2" },
-    { label: "6m",   freq: 50150000, mode: "2" },
-    { label: "2m",   freq: 145500000, mode: "4" },
-    { label: "70cm", freq: 433500000, mode: "4" }
+    { label: "6m",   freq: 50150000, mode: "2" }
   ]
 };
