@@ -1,7 +1,7 @@
 // rigs/ft991a.js - Profil radiostacji Yaesu FT-991A
 // Samodzielny plik modelu: wszystkie różnice (komendy, parsery, tryby, pasma, S-metr, preamp) edytuj tutaj.
 
-RIG_FILE_VERSIONS.FT991A = "0.0.14";
+RIG_FILE_VERSIONS.FT991A = "0.0.15";
 
 RIG_PROFILES.FT991A = {
   name: "Yaesu FT-991A",
