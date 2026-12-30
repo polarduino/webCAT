@@ -1,7 +1,7 @@
 // rigs/ft710.js - Profil radiostacji Yaesu FT-710
 // Samodzielny plik modelu: wszystkie różnice (komendy, parsery, tryby, pasma, S-metr, preamp) edytuj tutaj.
 
-RIG_FILE_VERSIONS.FT710 = "0.0.14";
+RIG_FILE_VERSIONS.FT710 = "0.0.15";
 
 RIG_PROFILES.FT710 = {
   name: "Yaesu FT-710",
